@@ -315,6 +315,36 @@ function SentimentScreen({ game }) {
 }
 
 /* ════════════ 我的（平台同步） ════════════ */
+function DeleteAccountPanel({ onCancel, onDeleted }) {
+  const A = window.YBAccount;
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const submit = async (e) => {
+    e.preventDefault();
+    if (busy || password.length < 8) return;
+    setBusy(true); setErr('');
+    try {
+      await A.deleteAccount(password);
+      onDeleted && onDeleted();
+    } catch (ex) {
+      setErr((ex && ex.message) || '删除失败，请稍后再试');
+      setBusy(false);
+    }
+  };
+  return (
+    <form className="account-delete-panel" onSubmit={submit}>
+      <p><b>此操作不可撤销。</b>账号、游戏进度、攻略簿、平台绑定与 Steam 时长快照都会从服务端删除；本机账号缓存也会清除。</p>
+      <input className="login-input" type="password" autoComplete="current-password" placeholder="输入当前密码确认" value={password} onChange={e => setPassword(e.target.value)} />
+      {err && <div className="account-delete-error">{err}</div>}
+      <div className="account-delete-actions">
+        <button type="button" className="btn btn-ghost" onClick={onCancel} disabled={busy}>取消</button>
+        <button type="submit" className="btn btn-danger" disabled={busy || password.length < 8}>{busy ? '删除中…' : '永久删除'}</button>
+      </div>
+    </form>
+  );
+}
+
 function MeScreen({ games, onClose, theme, setTheme, game, onConnect, onLogout }) {
   /* 平台绑定尚未接通客户端（Steam 后端已就绪，见 backend/steam-bff），如实显示为未连接 */
   const platforms = [
@@ -325,6 +355,7 @@ function MeScreen({ games, onClose, theme, setTheme, game, onConnect, onLogout }
   ];
   const A = window.YBAccount;
   const me = A && A.current ? A.current() : null;
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const started = games.filter(g => g.currentPct > 0).length;
   return (
     <div className="yb-scroll">
@@ -346,6 +377,11 @@ function MeScreen({ games, onClose, theme, setTheme, game, onConnect, onLogout }
             ? <button className="me-acct-btn" onClick={() => { A.logout(); onLogout && onLogout(); }}>退出登录</button>
             : <button className="me-acct-btn primary" onClick={() => { onLogout && onLogout(); }}>登录 / 注册，开启跨端同步</button>}
         </div>
+
+        {me && <div className="sec-h"><div className="t">账号与数据</div><div className="ln" /></div>}
+        {me && (deleteOpen
+          ? <DeleteAccountPanel onCancel={() => setDeleteOpen(false)} onDeleted={() => { setDeleteOpen(false); onLogout && onLogout(); }} />
+          : <button className="account-delete-link" onClick={() => setDeleteOpen(true)}>删除账号及全部数据</button>)}
 
         <div className="sec-h"><div className="t">外观主题</div><div className="ln" /></div>
         <div className="set-row" onClick={() => setTheme(theme === 'game' ? 'light' : 'game')}>
@@ -680,4 +716,4 @@ function PlatformConnect({ platform, onClose, onDone }) {
   );
 }
 
-Object.assign(window, { LibraryScreen, ProgressScreen, JourneyScreen, SentimentScreen, MeScreen, BossDrawer, EntryDetail, ProgressInput, Overview, SplashScreen, LoginScreen, PlatformConnect });
+Object.assign(window, { LibraryScreen, ProgressScreen, JourneyScreen, SentimentScreen, MeScreen, DeleteAccountPanel, BossDrawer, EntryDetail, ProgressInput, Overview, SplashScreen, LoginScreen, PlatformConnect });

@@ -1,6 +1,6 @@
 /* ============================================================
    游伴 YouBan · 账号与跨端同步（客户端侧，可测、双环境）
-   - 会话：登录 / 注册 / 续期 / 退出；token 存 localStorage（yb_session）
+   - 会话：登录 / 注册 / 续期 / 退出 / 删除账号；token 存 localStorage（yb_session）
    - 进度同步：登录后拉取 → 与本机合并 → 之后每次改动推送；断网时入待发队列
    - 认领：把这台设备未登录时写的攻略簿归到账号名下
    说明：普通脚本（同 adapt.js），不经 build:ui；浏览器里挂 window.YBAccount，
@@ -70,6 +70,14 @@
   async function signup(form) { return setSession(await call('POST', '/api/auth/signup', form)).user; }
   async function login(form) { return setSession(await call('POST', '/api/auth/login', form)).user; }
   function logout() { setSession(null); }
+  async function deleteAccount(password) {
+    const result = await authCall('DELETE', '/api/me', { password: String(password || '') });
+    setSession(null);
+    store.del(K_PENDING);
+    store.del(K_OWNER);
+    store.del('yb_progress');
+    return result;
+  }
 
   /* 续期：离过期不足 60 秒才换；并发只发一次。续期被拒（401）= 登录失效 → 清会话 */
   let refreshing = null;
@@ -90,7 +98,7 @@
     if (!t) throw new ApiError('未登录', 401, 'unauthorized');
     const h = (tok) => Object.assign({ Authorization: 'Bearer ' + tok }, extraHeaders || {});
     try { return await call(method, path, body, h(t)); } catch (e) {
-      if (e.status !== 401) throw e;
+      if (e.status !== 401 || e.code === 'bad_credentials') throw e;
       t = await ensureFresh(true);
       if (!t) throw e;
       return call(method, path, body, h(t));
@@ -166,7 +174,7 @@
   }
 
   const api = {
-    base, deviceId, current, tokenSync, onChange, signup, login, logout, ensureFresh,
+    base, deviceId, current, tokenSync, onChange, signup, login, logout, deleteAccount, ensureFresh,
     mergeProgress, pullProgress, pushProgress, flushPending, syncProgress, claimDevice, serverInfo,
     _setSessionForTest: setSession,
   };

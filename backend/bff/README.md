@@ -22,6 +22,16 @@ npm run dev                   # http://127.0.0.1:8787（--watch 热重启）
 |---|---|---|
 | GET | `/health` | provider / store / 游戏数 |
 | GET | `/api/games` | 可用游戏清单（id / short / platforms） |
+| POST | `/api/auth/signup` | `{account, password, invite, nickname?}` → 会话 |
+| POST | `/api/auth/login` | `{account, password}` → 会话 |
+| POST | `/api/auth/refresh` | `{refreshToken}` → 会话 |
+| GET | `/api/me` | 当前账号（须登录） |
+| DELETE | `/api/me` | `{password}` 再次验证后删除账号及全部关联数据，撤销会话 |
+| GET | `/api/me/progress` | 我的全部进度 |
+| PUT | `/api/me/progress/:gameId` | `{pct, source?}` 写进度（后写为准，同时追加历史） |
+| POST | `/api/me/claim-device` | 认领本设备游客期间写的攻略簿 |
+| GET | `/api/content/manifest` | 游戏清单 + 内容哈希 |
+| GET | `/api/content/games/:id` | 单款游戏 JSON 全文 |
 | GET | `/api/companion/:gameId` | 这本簿：`{card, turns, messages(近 50)}` |
 | POST | `/api/companion/:gameId/chat` | `{message, pct, guard}` → **SSE** |
 | PATCH | `/api/companion/:gameId/profile` | 玩家手动记：`{build?, keyItems?, goals?, stuck?, decisions?, notes?}` |

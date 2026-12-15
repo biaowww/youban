@@ -77,6 +77,30 @@ describe('会话 · 地址与身份', () => {
   });
 });
 
+describe('删除账号', () => {
+  it('服务端确认后清会话与本机账号数据', async () => {
+    const { A, calls, mem } = boot({
+      session: sess(),
+      storage: { yb_progress: JSON.stringify({ bloodborne: 40 }), yb_progress_pending: JSON.stringify({ jedi_fo: 20 }), yb_progress_owner: 'user-1' },
+      handler: async () => ({ status: 200, body: { ok: true } }),
+    });
+    expect(await A.deleteAccount('correct-horse')).toEqual({ ok: true });
+    expect(calls[0]).toMatchObject({ method: 'DELETE', body: { password: 'correct-horse' } });
+    expect(A.current()).toBeNull();
+    for (const k of ['yb_session', 'yb_progress', 'yb_progress_pending', 'yb_progress_owner']) expect(mem.has(k)).toBe(false);
+  });
+  it('密码错误或网络失败时保留会话与本机数据', async () => {
+    const { A, mem } = boot({
+      session: sess(),
+      storage: { yb_progress: JSON.stringify({ bloodborne: 40 }) },
+      handler: async () => ({ status: 401, body: { error: '账号或密码不对', code: 'bad_credentials' } }),
+    });
+    await expect(A.deleteAccount('wrong-wrong')).rejects.toMatchObject({ status: 401 });
+    expect(A.current().account).toBe('biao');
+    expect(mem.has('yb_progress')).toBe(true);
+  });
+});
+
 describe('续期', () => {
   it('离过期 > 60s 不续；快过期才续，且并发只发一次', async () => {
     let n = 0;

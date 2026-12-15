@@ -5,6 +5,7 @@
      注册  → GoTrue admin API 建用户（service_role，email_confirm=true，免邮件）
      登录  → GoTrue password grant（anon key）
      续期  → GoTrue refresh_token grant
+     删除  → 密码复核 → GoTrue admin 硬删除（业务表级联删除）
      校验  → 本地 HS256 验签（JWT_SECRET），不回源
    账号名映射为内部邮箱 <账号>@<emailDomain>（GoTrue 需要 email 或 phone 作主键）。
    之后接手机号 / 微信时，是给**同一个 user_id** 挂新的登录方式，业务表不动。
@@ -115,6 +116,14 @@ export function createAuth({ url, anonKey, serviceKey, jwtSecret, inviteCodes = 
       const r = await call('/token?grant_type=refresh_token', { key: anonKey, body: { refresh_token: String(refreshToken) } });
       if (!r.ok) throw new AuthError('session_expired', '登录已过期，请重新登录', 401);
       return session(r.json);
+    },
+
+    async deleteAccount(userId, account, password) {
+      mustEnabled();
+      await this.login({ account, password });
+      const r = await call(`/admin/users/${encodeURIComponent(userId)}?should_soft_delete=false`, { method: 'DELETE', key: serviceKey });
+      if (!r.ok && r.status !== 404) throw new AuthError('delete_failed', `删除失败（${r.status}），请稍后再试`, 502);
+      return { ok: true };
     },
 
     /* 本地验签。返回 {userId, account} 或 null */
