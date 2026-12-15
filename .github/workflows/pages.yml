@@ -1,7 +1,7 @@
 name: Deploy web demo to GitHub Pages
 
 # 把 renderer 作为「浏览器可开的静态 demo」发到 GitHub Pages（供内部测试）。
-# 数据用打包进去的 mock-data.js（真实 9 款游戏），不依赖 Electron/后端。
+# 数据用打包进去的 mock-data.js（真实 17 款游戏），不依赖 Electron/后端。
 # 入口 index.html = 手机端 App（preview.html）；三端切换在 /preview-multi.html。
 
 on:
@@ -47,6 +47,7 @@ jobs:
           cp src/renderer/v10.css            _site/v10.css
           cp src/renderer/companion.css      _site/companion.css
           cp src/renderer/desktop.css        _site/desktop.css
+          cp src/renderer/steam-playtime.css _site/steam-playtime.css
           cp src/renderer/preview.html       _site/preview.html
           cp src/renderer/preview-multi.html _site/preview-multi.html
           # 入口：手机端 App demo
@@ -58,6 +59,21 @@ jobs:
           # preview.html 用 ../services/ 引 Steam 引擎（本地 http-server 从 src/ 起服务时成立）；
           # Pages 站根是 /youban/，../ 会逃出站点 → 组站时改写成站内路径
           sed -i 's#"\.\./services/#"services/#g' _site/preview.html _site/index.html
+          node <<'NODE'
+          const fs = require('fs');
+          const path = require('path');
+          const missing = [];
+          for (const file of ['index.html', 'preview.html', 'preview-multi.html']) {
+            const html = fs.readFileSync(path.join('_site', file), 'utf8');
+            for (const match of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
+              const ref = match[1];
+              if (/^(https?:|data:|#)/.test(ref)) continue;
+              if (!fs.existsSync(path.join('_site', ref))) missing.push(`${file}: ${ref}`);
+            }
+          }
+          if (missing.length) throw new Error(`静态站点缺少引用文件：\n${missing.join('\n')}`);
+          console.log('全部 HTML 本地 script / css 引用命中');
+          NODE
           # 关闭 Jekyll，避免 _ 前缀等被吞
           touch _site/.nojekyll
           echo "assembled:" && ls _site
