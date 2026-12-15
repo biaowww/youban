@@ -586,6 +586,52 @@ function SentimentScreen({
 }
 
 /* ════════════ 我的（平台同步） ════════════ */
+function DeleteAccountPanel({
+  onCancel,
+  onDeleted
+}) {
+  const A = window.YBAccount;
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const submit = async e => {
+    e.preventDefault();
+    if (busy || password.length < 8) return;
+    setBusy(true);
+    setErr('');
+    try {
+      await A.deleteAccount(password);
+      onDeleted && onDeleted();
+    } catch (ex) {
+      setErr(ex && ex.message || '删除失败，请稍后再试');
+      setBusy(false);
+    }
+  };
+  return /*#__PURE__*/React.createElement("form", {
+    className: "account-delete-panel",
+    onSubmit: submit
+  }, /*#__PURE__*/React.createElement("p", null, /*#__PURE__*/React.createElement("b", null, "\u6B64\u64CD\u4F5C\u4E0D\u53EF\u64A4\u9500\u3002"), "\u8D26\u53F7\u3001\u6E38\u620F\u8FDB\u5EA6\u3001\u653B\u7565\u7C3F\u3001\u5E73\u53F0\u7ED1\u5B9A\u4E0E Steam \u65F6\u957F\u5FEB\u7167\u90FD\u4F1A\u4ECE\u670D\u52A1\u7AEF\u5220\u9664\uFF1B\u672C\u673A\u8D26\u53F7\u7F13\u5B58\u4E5F\u4F1A\u6E05\u9664\u3002"), /*#__PURE__*/React.createElement("input", {
+    className: "login-input",
+    type: "password",
+    autoComplete: "current-password",
+    placeholder: "\u8F93\u5165\u5F53\u524D\u5BC6\u7801\u786E\u8BA4",
+    value: password,
+    onChange: e => setPassword(e.target.value)
+  }), err && /*#__PURE__*/React.createElement("div", {
+    className: "account-delete-error"
+  }, err), /*#__PURE__*/React.createElement("div", {
+    className: "account-delete-actions"
+  }, /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    className: "btn btn-ghost",
+    onClick: onCancel,
+    disabled: busy
+  }, "\u53D6\u6D88"), /*#__PURE__*/React.createElement("button", {
+    type: "submit",
+    className: "btn btn-danger",
+    disabled: busy || password.length < 8
+  }, busy ? '删除中…' : '永久删除')));
+}
 function MeScreen({
   games,
   onClose,
@@ -623,6 +669,7 @@ function MeScreen({
   }];
   const A = window.YBAccount;
   const me = A && A.current ? A.current() : null;
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const started = games.filter(g => g.currentPct > 0).length;
   return /*#__PURE__*/React.createElement("div", {
     className: "yb-scroll"
@@ -681,7 +728,22 @@ function MeScreen({
     onClick: () => {
       onLogout && onLogout();
     }
-  }, "\u767B\u5F55 / \u6CE8\u518C\uFF0C\u5F00\u542F\u8DE8\u7AEF\u540C\u6B65")), /*#__PURE__*/React.createElement("div", {
+  }, "\u767B\u5F55 / \u6CE8\u518C\uFF0C\u5F00\u542F\u8DE8\u7AEF\u540C\u6B65")), me && /*#__PURE__*/React.createElement("div", {
+    className: "sec-h"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "t"
+  }, "\u8D26\u53F7\u4E0E\u6570\u636E"), /*#__PURE__*/React.createElement("div", {
+    className: "ln"
+  })), me && (deleteOpen ? /*#__PURE__*/React.createElement(DeleteAccountPanel, {
+    onCancel: () => setDeleteOpen(false),
+    onDeleted: () => {
+      setDeleteOpen(false);
+      onLogout && onLogout();
+    }
+  }) : /*#__PURE__*/React.createElement("button", {
+    className: "account-delete-link",
+    onClick: () => setDeleteOpen(true)
+  }, "\u5220\u9664\u8D26\u53F7\u53CA\u5168\u90E8\u6570\u636E")), /*#__PURE__*/React.createElement("div", {
     className: "sec-h"
   }, /*#__PURE__*/React.createElement("div", {
     className: "t"
@@ -1321,6 +1383,7 @@ Object.assign(window, {
   JourneyScreen,
   SentimentScreen,
   MeScreen,
+  DeleteAccountPanel,
   BossDrawer,
   EntryDetail,
   ProgressInput,

@@ -18,6 +18,16 @@
 }
 .round-btn svg { width: 18px; height: 18px; }
 
+.account-delete-link { width: 100%; padding: 13px 14px; border: 1px solid color-mix(in oklab, #d66565 35%, transparent); border-radius: 12px; background: color-mix(in oklab, #d66565 7%, transparent); color: #d66565; font: 600 13px var(--font-sans); text-align: left; cursor: pointer; }
+.account-delete-panel { padding: 14px; border: 1px solid color-mix(in oklab, #d66565 35%, transparent); border-radius: 12px; background: color-mix(in oklab, #d66565 7%, transparent); }
+.account-delete-panel p { margin: 0 0 12px; color: var(--txt-2); font-size: 12px; line-height: 1.7; }
+.account-delete-panel input { width: 100%; margin-bottom: 10px; }
+.account-delete-actions { display: flex; gap: 9px; }
+.account-delete-actions .btn { flex: 1; }
+.account-delete-error { color: #d66565; font-size: 12px; margin: 0 0 10px; }
+.btn-danger { background: #b94b4b; color: #fff; border: 1px solid #b94b4b; }
+.btn-danger:disabled { opacity: .45; cursor: not-allowed; }
+
 /* ════════════ 界面 1 · 游戏库 ════════════ */
 .lib { padding: 4px 18px 28px; }
 .lib-hero {

@@ -146,5 +146,6 @@ describe('界面冒烟渲染 · 每款游戏 × 每个界面', () => {
     const noop = () => {};
     it('SplashScreen', () => { expectClean('SplashScreen', { onEnter: noop }); });
     it('LoginScreen', () => { expectClean('LoginScreen', { onLogin: noop }); });
+    it('DeleteAccountPanel', () => { expectClean('DeleteAccountPanel', { onCancel: noop, onDeleted: noop }); });
   });
 });

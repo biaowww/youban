@@ -2,8 +2,8 @@
    游伴 YouBan · youban-bff · 攻略簿（Companion AI）服务
    ────────────────────────────────────────────────────────────
    零依赖 Node http。密钥只在服务端；客户端永远只见这个 BFF。
-   身份：内测期用请求头 x-yb-device（客户端生成的 uuid）；
-         后接真账号时改为 Authorization: Bearer <Supabase JWT> → userId。
+   身份：Authorization: Bearer <Supabase JWT> → userId；
+         游客攻略簿用请求头 x-yb-device（客户端生成的 uuid）。
 
    端点
      GET    /health
@@ -144,6 +144,10 @@ async function handle(req, res) {
     const me = auth.verify(bearerOf(req));
     if (!me) return json(res, 401, { error: '未登录或登录已过期', code: 'unauthorized' });
     if (p === '/api/me' && req.method === 'GET') return json(res, 200, { id: me.userId, account: me.account });
+    if (p === '/api/me' && req.method === 'DELETE') {
+      const body = await readBody(req);
+      return json(res, 200, await auth.deleteAccount(me.userId, me.account, body.password));
+    }
     if (p === '/api/me/progress' && req.method === 'GET') return json(res, 200, { progress: await progress.list(me.userId) });
     const pm = p.match(/^\/api\/me\/progress\/([a-zA-Z0-9_-]+)$/);
     if (pm && req.method === 'PUT') {

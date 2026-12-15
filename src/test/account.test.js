@@ -45,7 +45,13 @@ function fakeGoTrue({ existing = new Set(), password = 'correct-horse' } = {}) {
   const res = (status, obj) => ({ ok: status < 300, status, text: async () => JSON.stringify(obj) });
   const fetchImpl = async (url, init) => {
     const body = init.body ? JSON.parse(init.body) : {};
-    calls.push({ url, key: init.headers.apikey, body });
+    calls.push({ url, method: init.method || 'POST', key: init.headers.apikey, body });
+    if (init.method === 'DELETE' && url.includes('/admin/users/')) {
+      const email = decodeURIComponent(url.split('/admin/users/')[1].split('?')[0]).replace(/^uid-/, '');
+      if (!existing.has(email)) return res(404, { msg: 'User not found' });
+      existing.delete(email);
+      return res(204, {});
+    }
     if (url.endsWith('/admin/users')) {
       if (existing.has(body.email)) return res(422, { msg: 'A user with this email address has already been registered' });
       existing.add(body.email); users.set(body.email, body.user_metadata);
@@ -129,6 +135,24 @@ describe('auth · 注册 / 登录 / 续期', () => {
     expect(auth.enabled).toBe(false);
     await expect(auth.login({ account: 'biao', password: 'x'.repeat(8) })).rejects.toMatchObject({ status: 503 });
     expect(auth.verify(jwtSign({ sub: 'u', role: 'authenticated' }, SECRET))).toBeNull();
+  });
+});
+
+describe('auth · 删除账号', () => {
+  it('密码复核通过后用 service key 硬删除用户', async () => {
+    const existing = new Set(['biao@u.youban.app']);
+    const { auth, calls } = mkAuth({ gotrue: { existing } });
+    expect(await auth.deleteAccount('uid-biao@u.youban.app', 'biao', 'correct-horse')).toEqual({ ok: true });
+    expect(existing.size).toBe(0);
+    expect(calls.at(-1)).toMatchObject({ method: 'DELETE', key: 'SERVICE' });
+    expect(calls.at(-1).url).toContain('/admin/users/uid-biao%40u.youban.app?should_soft_delete=false');
+  });
+  it('密码错误时不发出删除请求', async () => {
+    const existing = new Set(['biao@u.youban.app']);
+    const { auth, calls } = mkAuth({ gotrue: { existing } });
+    await expect(auth.deleteAccount('uid-biao@u.youban.app', 'biao', 'wrong-wrong')).rejects.toMatchObject({ code: 'bad_credentials', status: 401 });
+    expect(existing.has('biao@u.youban.app')).toBe(true);
+    expect(calls.some(c => c.method === 'DELETE')).toBe(false);
   });
 });
 
