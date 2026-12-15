@@ -173,9 +173,17 @@
     try { return await call('GET', '/health'); } catch (e) { return null; }
   }
 
+  const steam = {
+    status: () => authCall('GET', '/api/me/steam'),
+    link: steamId => authCall('PUT', '/api/me/steam', { steamId }),
+    unlink: () => authCall('DELETE', '/api/me/steam'),
+    refresh: () => authCall('POST', '/api/me/steam/refresh', {}),
+    report: ({ from, to }) => authCall('GET', `/api/me/steam/report?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
+  };
+
   const api = {
     base, deviceId, current, tokenSync, onChange, signup, login, logout, deleteAccount, ensureFresh,
-    mergeProgress, pullProgress, pushProgress, flushPending, syncProgress, claimDevice, serverInfo,
+    mergeProgress, pullProgress, pushProgress, flushPending, syncProgress, claimDevice, serverInfo, steam,
     _setSessionForTest: setSession,
   };
   root.YBAccount = api;

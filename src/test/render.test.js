@@ -58,6 +58,7 @@ beforeAll(() => {
   inject(read('vendor/react-dom.min.js'));
   inject(read('adapt.js'));
   inject(read('dist/components.js'));
+  inject(read('dist/steam-playtime.js'));
   inject(read('dist/screens.js'));
   inject(read('dist/desktop.js'));
   inject(read('dist/v10.js'));
@@ -147,5 +148,15 @@ describe('界面冒烟渲染 · 每款游戏 × 每个界面', () => {
     it('SplashScreen', () => { expectClean('SplashScreen', { onEnter: noop }); });
     it('LoginScreen', () => { expectClean('LoginScreen', { onLogin: noop }); });
     it('DeleteAccountPanel', () => { expectClean('DeleteAccountPanel', { onCancel: noop, onDeleted: noop }); });
+    it('SteamPlaytimeCard (游客)', () => { expectClean('SteamPlaytimeCard', { me: null, onRequireLogin: noop }); });
+    it('PlaytimeReportView', () => {
+      expectClean('PlaytimeReportView', { report: {
+        status: 'ready', range: { from: '2026-12-09', to: '2026-12-15' }, coverage: { from: '2026-12-08', to: '2026-12-15', partial: false },
+        periodLabel: '本周期', totalMinutes: 420, activeCount: 1, gameCount: 2, backlogCount: 1, backlogSample: ['B'],
+        summary: '这段时间共游玩 7 小时。', capturedAt: '2026-12-15T12:00:00.000Z', markdown: '# Steam 游戏周报\n',
+        games: [{ appId: '1', name: 'A', minutes: 420, totalMinutes: 900, isNew: false }],
+        trend: [{ from: '2026-12-08', to: '2026-12-15', days: 7, minutes: 420 }], comparison: null,
+      } });
+    });
   });
 });

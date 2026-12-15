@@ -2,7 +2,7 @@
    游伴 YouBan · BFF 配置（全部来自环境变量，零依赖）
    本地开发：backend/bff/.env（已 gitignore），用 node --env-file 注入。
    线上：/opt/youban/bff/.env（600），systemd EnvironmentFile。
-   密钥纪律：GLM_API_KEY / SERVICE_ROLE_KEY 只在这里读，绝不回传客户端。
+   密钥纪律：GLM_API_KEY / SERVICE_ROLE_KEY / STEAM_API_KEY 只在这里读，绝不回传客户端。
    ============================================================ */
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -47,6 +47,14 @@ export const config = {
     jwtSecret: env('JWT_SECRET', ''),
     inviteCodes: String(env('INVITE_CODES', '')).split(',').map(s => s.trim()).filter(Boolean),
     emailDomain: env('AUTH_EMAIL_DOMAIN', 'u.youban.app'),
+  },
+
+  steam: {
+    apiKey: env('STEAM_API_KEY', ''),
+    baseUrl: env('STEAM_API_BASE', 'https://api.steampowered.com'),
+    timeZone: env('STEAM_SNAPSHOT_TIMEZONE', 'Asia/Shanghai'),
+    refreshCooldownSeconds: num('STEAM_REFRESH_COOLDOWN_SECONDS', 60),
+    collectIntervalMs: num('STEAM_COLLECT_INTERVAL_MS', 250),
   },
 
   /* 游戏内容：读仓库 JSON（服务器上 /opt/youban/repo 也有一份），与客户端同一真相源 */

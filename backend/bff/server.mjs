@@ -8,6 +8,8 @@
    端点
      GET    /health
      GET    /api/games                              可用游戏清单（客户端核对）
+     DELETE /api/me                                 密码复核后删除账号及关联数据
+     GET    /api/me/steam/report                    Steam 时长分布 / 趋势 / 周报
      GET    /api/companion/:gameId                  这本簿：状态卡 + 近期消息 + 轮数
      POST   /api/companion/:gameId/chat             {message, pct, guard} → SSE 流
      PATCH  /api/companion/:gameId/profile          {notes?, build?, goals?, stuck?} 玩家手动记
@@ -31,6 +33,9 @@ import { renderReport } from './lib/report.mjs';
 import { createQuota } from './lib/quota.mjs';
 import { getProvider } from './lib/providers/index.mjs';
 import { getStore } from './lib/store/index.mjs';
+import { buildPlaytimeReport, createSnapshot, dateInZone, requireDate, shiftDate, daysBetween, SteamPlaytimeError } from './lib/playtime.mjs';
+import { createSteamApi } from './lib/steamApi.mjs';
+import { createMemorySteamStore, createSupabaseSteamStore } from './lib/steamStore.mjs';
 
 const games = loadGames(config.gamesDir);
 const provider = getProvider(config);
@@ -42,6 +47,11 @@ const auth = createAuth({
 const progress = (config.store === 'supabase')
   ? createSupabaseProgress({ url: config.supabase.url, serviceKey: config.supabase.serviceKey })
   : createMemoryProgress();
+const steamStore = (config.store === 'supabase')
+  ? createSupabaseSteamStore({ url: config.supabase.url, serviceKey: config.supabase.serviceKey })
+  : createMemorySteamStore();
+const steamApi = createSteamApi({ apiKey: config.steam.apiKey, baseUrl: config.steam.baseUrl });
+const steamRefreshes = new Map();
 /* 内容清单：每款游戏的内容哈希（客户端据此判断本地缓存是否过期） */
 const contentHash = new Map([...games].map(([id, g]) => [id, createHash('sha256').update(JSON.stringify(g)).digest('hex').slice(0, 16)]));
 console.log(`[bff] games=${games.size} provider=${provider.name} store=${store.name} chat=${config.glm.modelChat} lite=${config.glm.modelLite} auth=${auth.enabled ? 'on' : 'off'}${auth.enabled ? (auth.inviteRequired ? '(invite)' : '(open)') : ''}`);
@@ -115,7 +125,7 @@ async function handle(req, res) {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
 
-  if (p === '/health') return json(res, 200, { ok: true, provider: provider.name, store: store.name, games: games.size, auth: auth.enabled, invite: auth.inviteRequired });
+  if (p === '/health') return json(res, 200, { ok: true, provider: provider.name, store: store.name, games: games.size, auth: auth.enabled, invite: auth.inviteRequired, steam: steamApi.enabled });
   if (p === '/api/games' && req.method === 'GET') return json(res, 200, listGames(games));
 
   /* ── 内容分发：清单（id + 哈希）与单款全文；客户端按哈希增量更新本地缓存 ── */
@@ -146,7 +156,47 @@ async function handle(req, res) {
     if (p === '/api/me' && req.method === 'GET') return json(res, 200, { id: me.userId, account: me.account });
     if (p === '/api/me' && req.method === 'DELETE') {
       const body = await readBody(req);
-      return json(res, 200, await auth.deleteAccount(me.userId, me.account, body.password));
+      const result = await auth.deleteAccount(me.userId, me.account, body.password);
+      await steamStore.deleteLink(me.userId);
+      return json(res, 200, result);
+    }
+    if (p === '/api/me/steam' && req.method === 'GET') {
+      const [link, lastCapture] = await Promise.all([steamStore.getLink(me.userId), steamStore.latestCapture(me.userId)]);
+      return json(res, 200, { linked: !!link, link, lastCapture });
+    }
+    if (p === '/api/me/steam' && req.method === 'PUT') {
+      const body = await readBody(req);
+      const link = await steamStore.upsertLink(me.userId, body.steamId);
+      return json(res, 200, { linked: true, link });
+    }
+    if (p === '/api/me/steam' && req.method === 'DELETE') return json(res, 200, await steamStore.deleteLink(me.userId));
+    if (p === '/api/me/steam/refresh' && req.method === 'POST') {
+      const link = await steamStore.getLink(me.userId);
+      if (!link) throw new SteamPlaytimeError('steam_not_linked', '请先绑定公开 SteamID64', 409);
+      const now = Date.now();
+      const cooldown = config.steam.refreshCooldownSeconds * 1000;
+      if (now - (steamRefreshes.get(me.userId) || 0) < cooldown) throw new SteamPlaytimeError('steam_refresh_too_soon', '刚采集过，请稍后再刷新', 429);
+      steamRefreshes.set(me.userId, now);
+      try {
+        const rows = await steamApi.ownedGames(link.steamId);
+        const snapshot = createSnapshot(rows, new Date(), config.steam.timeZone);
+        await steamStore.saveSnapshot(me.userId, snapshot);
+        return json(res, 200, { ok: true, capturedOn: snapshot.capturedOn, capturedAt: snapshot.capturedAt, gameCount: snapshot.gameCount });
+      } catch (error) {
+        steamRefreshes.delete(me.userId);
+        throw error;
+      }
+    }
+    if (p === '/api/me/steam/report' && req.method === 'GET') {
+      const link = await steamStore.getLink(me.userId);
+      if (!link) throw new SteamPlaytimeError('steam_not_linked', '请先绑定公开 SteamID64', 409);
+      const to = requireDate(url.searchParams.get('to') || dateInZone(new Date(), config.steam.timeZone), '结束日期');
+      const from = requireDate(url.searchParams.get('from') || shiftDate(to, -6), '开始日期');
+      const periodDays = daysBetween(from, to) + 1;
+      if (periodDays < 1) throw new SteamPlaytimeError('bad_date_range', '开始日期不能晚于结束日期');
+      if (periodDays > 366) throw new SteamPlaytimeError('date_range_too_large', '单次最多查询 366 天');
+      const snapshots = await steamStore.listSnapshots(me.userId, { from: shiftDate(from, -periodDays), to });
+      return json(res, 200, { steamId: link.steamId, ...buildPlaytimeReport(snapshots, { from, to }) });
     }
     if (p === '/api/me/progress' && req.method === 'GET') return json(res, 200, { progress: await progress.list(me.userId) });
     const pm = p.match(/^\/api\/me\/progress\/([a-zA-Z0-9_-]+)$/);
@@ -251,7 +301,7 @@ async function handle(req, res) {
 http.createServer((req, res) => {
   handle(req, res).catch((e) => {
     /* 业务性错误（账号 / 参数）按其状态码回，不进错误日志；URL 里可能带 token，不整条打印 */
-    if (e instanceof AuthError) { if (!res.headersSent) json(res, e.status, { error: e.message, code: e.code }); else res.end(); return; }
+    if (e instanceof AuthError || e instanceof SteamPlaytimeError) { if (!res.headersSent) json(res, e.status, { error: e.message, code: e.code }); else res.end(); return; }
     console.error('[bff]', req.method, String(req.url).split('?')[0], e);
     if (!res.headersSent) json(res, 500, { error: '服务器开小差了，稍后再试' });
     else res.end();

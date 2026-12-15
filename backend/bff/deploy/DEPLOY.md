@@ -9,7 +9,7 @@
 # 在仓库根执行
 scp -r backend/bff offcircle-cloud:/opt/youban/companion-new
 scp -r src/data/games offcircle-cloud:/opt/youban/repo/src/data/games-new       # 17 款
-scp backend/supabase/migrations/0002_companion.sql offcircle-cloud:/opt/youban/repo/backend/supabase/migrations/
+scp backend/supabase/migrations/0002_companion.sql backend/supabase/migrations/0003_steam_playtime.sql offcircle-cloud:/opt/youban/repo/backend/supabase/migrations/
 ssh offcircle-cloud '
   rm -rf /opt/youban/companion && mv /opt/youban/companion-new /opt/youban/companion
   rm -rf /opt/youban/repo/src/data/games && mv /opt/youban/repo/src/data/games-new /opt/youban/repo/src/data/games
@@ -22,12 +22,13 @@ ssh offcircle-cloud '
 ```bash
 ssh offcircle-cloud '
   docker exec -i supabase-db psql -U postgres -d postgres < /opt/youban/repo/backend/supabase/migrations/0002_companion.sql
+  docker exec -i supabase-db psql -U postgres -d postgres < /opt/youban/repo/backend/supabase/migrations/0003_steam_playtime.sql
   docker exec supabase-db psql -U postgres -c "NOTIFY pgrst, '"'"'reload schema'"'"';"'
 ```
 
 ## 3. `.env`（600，属主 youban）
 
-除 `GLM_API_KEY` 外全部可在服务器上机器生成；**key 那一行由王彪本人填**：
+除 `GLM_API_KEY` / `STEAM_API_KEY` 外全部可在服务器上机器生成；**这两个 key 由王彪本人确认并填**：
 
 ```bash
 ssh offcircle-cloud '
@@ -40,6 +41,10 @@ GLM_API_KEY=
 GLM_MODEL_CHAT=glm-5.3
 GLM_MODEL_LITE=glm-4.7-flash
 GLM_REASONING_EFFORT=low
+STEAM_API_KEY=
+STEAM_SNAPSHOT_TIMEZONE=Asia/Shanghai
+STEAM_REFRESH_COOLDOWN_SECONDS=60
+STEAM_COLLECT_INTERVAL_MS=250
 COMPANION_STORE=supabase
 SUPABASE_URL=http://127.0.0.1:8000
 SERVICE_ROLE_KEY=$SRK
@@ -60,6 +65,21 @@ ssh offcircle-cloud '
   systemctl --no-pager status youban-companion | head -5
   curl -s http://127.0.0.1:8787/health'
 ```
+
+## Steam 时长每日采集
+
+```bash
+ssh offcircle-cloud '
+  cp /opt/youban/companion/deploy/youban-steam-collector.service /etc/systemd/system/
+  cp /opt/youban/companion/deploy/youban-steam-collector.timer /etc/systemd/system/
+  systemctl daemon-reload
+  systemctl enable --now youban-steam-collector.timer
+  systemctl start youban-steam-collector.service
+  systemctl --no-pager status youban-steam-collector.service
+  systemctl list-timers youban-steam-collector.timer'
+```
+
+`STEAM_API_KEY` 未确认并填写前不要启用 timer。手动跑一次等价命令：`cd /opt/youban/companion && npm run collect:steam`。
 
 ## 5. 本机接上（个人内测）
 

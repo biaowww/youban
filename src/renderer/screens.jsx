@@ -346,9 +346,7 @@ function DeleteAccountPanel({ onCancel, onDeleted }) {
 }
 
 function MeScreen({ games, onClose, theme, setTheme, game, onConnect, onLogout }) {
-  /* 平台绑定尚未接通客户端（Steam 后端已就绪，见 backend/steam-bff），如实显示为未连接 */
   const platforms = [
-    { id: 'steam', n: 'Steam', d: '绑定入口接入中', on: false, c: '#9bc1d6' },
     { id: 'playstation', n: 'PlayStation', d: '规划中', on: false, c: '#4f8fde' },
     { id: 'wegame', n: 'WeGame', d: '规划中', on: false, c: '#ea5413' },
     { id: 'epicgames', n: 'Epic Games', d: '规划中', on: false, c: '#cfcfcf' },
@@ -390,6 +388,9 @@ function MeScreen({ games, onClose, theme, setTheme, game, onConnect, onLogout }
             <div className="at">{theme === 'game' ? '跟随所选游戏的氛围配色' : '点击切换为当前游戏主题色'}</div></div>
           <div className={'switch' + (theme === 'game' ? ' on' : '')}><i /></div>
         </div>
+
+        <div className="sec-h"><div className="t">Steam 时长</div><div className="ln" /></div>
+        <SteamPlaytimeCard me={me} onRequireLogin={() => { onLogout && onLogout(); }} />
 
         <div className="sec-h"><div className="t">平台同步</div><div className="ln" /></div>
         {platforms.map(p => (
