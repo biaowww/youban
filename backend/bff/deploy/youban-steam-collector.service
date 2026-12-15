@@ -1,0 +1,13 @@
+[Unit]
+Description=YouBan Steam playtime daily collector
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=youban
+Group=youban
+WorkingDirectory=/opt/youban/companion
+EnvironmentFile=/opt/youban/companion/.env
+ExecStart=/usr/bin/node /opt/youban/companion/collect-steam.mjs
+Nice=10

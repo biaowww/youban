@@ -27,6 +27,11 @@ npm run dev                   # http://127.0.0.1:8787（--watch 热重启）
 | POST | `/api/auth/refresh` | `{refreshToken}` → 会话 |
 | GET | `/api/me` | 当前账号（须登录） |
 | DELETE | `/api/me` | `{password}` 再次验证后删除账号及全部关联数据，撤销会话 |
+| GET | `/api/me/steam` | Steam 绑定状态与最近采集时间 |
+| PUT | `/api/me/steam` | `{steamId}` 绑定公开 SteamID64（不收集 Steam 密码） |
+| DELETE | `/api/me/steam` | 解绑并删除本人全部时长快照 |
+| POST | `/api/me/steam/refresh` | 立即采集一次公开游戏库与时长（默认 60 秒冷却） |
+| GET | `/api/me/steam/report?from=&to=` | 区间时长、分布、趋势、环比与 Markdown 周报；默认最近 7 天，单次最多 366 天 |
 | GET | `/api/me/progress` | 我的全部进度 |
 | PUT | `/api/me/progress/:gameId` | `{pct, source?}` 写进度（后写为准，同时追加历史） |
 | POST | `/api/me/claim-device` | 认领本设备游客期间写的攻略簿 |
@@ -56,12 +61,26 @@ lib/report.mjs        纯函数：战报 Markdown
 lib/auth.mjs          账号：注册 / 登录 / 续期 / 本地验签（底座 Supabase Auth）
 lib/jwt.mjs           HS256 验签（零依赖）
 lib/progress.mjs      玩家进度存取（supabase | memory）
+lib/playtime.mjs      Steam 快照归一化、区间差值、环比、趋势与周报纯函数
+lib/steamApi.mjs      Steam Web API（Key 仅服务端、超时与错误映射）
+lib/steamStore.mjs    Steam 绑定与每日快照（supabase | memory）
+collect-steam.mjs     全部绑定用户的每日采集命令
 lib/quota.mjs         每身份每日对话轮数上限
 lib/providers/        glm（OpenAI 兼容流式）| mock；加厂商 = 加一个同形文件
 lib/store/            file（本地 JSON）| supabase（service_role 经 REST）
 ```
 
 纯函数都有单测：`cd src && npx vitest run test/companion.test.js test/account.test.js`。
+
+## Steam 时长每日采集
+
+先执行 `backend/supabase/migrations/0003_steam_playtime.sql` 并刷新 PostgREST schema。`.env` 配置 `STEAM_API_KEY` 后：
+
+```bash
+npm run collect:steam
+```
+
+采集器逐个读取已绑定用户的公开游戏库，按 `STEAM_SNAPSHOT_TIMEZONE`（默认 `Asia/Shanghai`）每天 upsert 一份快照；单账号失败不阻断其它账号。生产用 `deploy/youban-steam-collector.timer` 每日运行一次，不要在客户端放 Key。首份快照只提供 Steam 官方近两周基线，第二份起才计算精确区间差值。
 
 ## 上线（offcircle-cloud）
 

@@ -14,7 +14,7 @@
 
 | 位置 | 路径 | 作用 |
 |---|---|---|
-| **工程代码（本仓库）** | `E:\claude_project\youban`（PC；MacBook 上为 clone 目标路径）；GitHub `biaowww/youban`（`electron` 主线 / `tauri` 发布线） | 全部源码 + AI 协作手册，git 管版本 |
+| **工程代码（本仓库）** | Mac 主开发 `/Users/wvngbvao483/offcircle_dev/youban/youban`；PC 备用 `E:\claude_project\youban`；GitHub `biaowww/youban`（`electron` 主线 / `tauri` 发布线） | 全部源码 + AI 协作手册，git 管版本 |
 | **产品文档 canonical** | Google Drive `元艺极客和超元/游伴YouBan/` | PRD / 设计 / 技术 / 运营 / 发布 / 留档；改动先改这里 |
 | **团队镜像** | 飞书云盘 `超元master/游伴YouBan/` | 给团队的镜像，可与 Drive 分化 |
 | **中台总线** | Drive `biaoOS/domains/youban/`（AGENTS.md / memory.md / tasks.md） | 登记 / 记忆 / 任务清单，不存文档本体 |
@@ -25,6 +25,7 @@
 - **`electron`** — 本地开发 / QA 基准。`npm start` 跑得起来。日常改 UI、调数据在这条线。
 - **`tauri`** — 正式 release（跨端：PC / iOS / Android）。从 electron 切出，**只多了 `src/src-tauri/`** 后端，前端共用。
 - 规则：**`tauri` 不要合并回 `electron`**。UI/数据的改动在 electron 做完、验证 OK，再 cherry-pick / 同步到 tauri。
+- **双机协议**：Mac 是主开发环境，PC 是备用环境，两边都是同一 GitHub 仓库的平等 clone。每次动手前先 `git pull`；完工后 commit + push 到对应分支。换机前由王彪确认改动已 push。
 
 ## 跑起来
 
@@ -46,7 +47,7 @@ npm run tauri build      # 打包；首次先 cargo tauri icon ../../logo.png
 | 加 / 改游戏内容数据 | `src/data/games/*.json`（新增游戏=丢一个 JSON，自动发现，无需注册） |
 | Electron 外壳 / IPC | `src/main.js`、`src/preload.js`（仅 electron 分支） |
 | Tauri 后端 / 命令 / 配置 | `src/src-tauri/`（仅 tauri 分支：`src/lib.rs` 命令、`tauri.conf.json`） |
-| 对外 API（账号 / 进度 / AI 攻略簿） | `backend/bff/`（零依赖 Node；部署见 `backend/README.md`） |
+| 对外 API（账号 / 进度 / AI 攻略簿 / Steam 时长） | `backend/bff/`（零依赖 Node；部署见 `backend/README.md`） |
 | 策划 / 架构 / 方案文档 | Drive `游伴YouBan/03-技术/`（入口：技术总览与开发路径） |
 | 设计稿参考（只读） | Drive `游伴YouBan/02-设计/高保真原型/`（整夹下载后双击 HTML 可开） |
 | **v10 新版 UI 落地** | **动手前必读 Drive `游伴YouBan/02-设计/v10-新版UI-实施说明.md`**（定稿原型 `高保真原型/游伴 v10 新版UI完整稿.html`）。铁律：新分支开发、v9 界面只加不改、数据 schema 不动 |
@@ -57,7 +58,7 @@ npm run tauri build      # 打包；首次先 cargo tauri icon ../../logo.png
 - **数据加载环境自适应**：`loadRawGames()` 检测到 `window.__TAURI__` 用 Tauri `invoke`，否则用 Electron `window.gameAPI`。**所以同一套 renderer 两个分支通用**。
 - **前端无运行时 Babel**：`*.jsx` 由 `src/build-ui.js`（`npm run build:ui`）预编译成 `src/renderer/dist/*.js`，配合本地 `vendor/react*.min.js`，离线、启动快。**`dist/` 是产物，改的是 `*.jsx`，记得重编译。**
 - 屏幕状态机在 `app.jsx` 的 `YBApp`：开屏 → 登录 → 游戏库 → 进度/历程/舆情三 Tab + 各抽屉。
-- **登录是真的**（2026-09-30 起）：内测账号经对外 API（`backend/bff`）→ Supabase Auth，进度与攻略簿跨端同步；客户端侧逻辑在 `src/renderer/account.js`。微信 / 手机号 / 平台绑定尚未接通，界面如实标注。见 Drive `游伴YouBan/03-技术/游伴YouBan-账号与数据永久化设计.md`。
+- **登录是真的**（2026-09-30 起）：内测账号经对外 API（`backend/bff`）→ Supabase Auth，进度与攻略簿跨端同步；客户端侧逻辑在 `src/renderer/account.js`。微信 / 手机号 / PS / Nintendo 尚未接通，界面如实标注。Steam 公开 ID 绑定与时长周报在 `electron` 开发线，部署需执行 `0003_steam_playtime.sql`、配置服务端 `STEAM_API_KEY` 并启用采集 timer；Key 绝不进客户端。见 Drive `游伴YouBan/03-技术/游伴YouBan-账号与数据永久化设计.md`。
 - **宽屏（≥1024px）走 `DesktopShell` 三栏**（`desktop.jsx`），窄屏走手机壳；同一套代码。
 
 ## 约定 / 注意

@@ -641,14 +641,7 @@ function MeScreen({
   onConnect,
   onLogout
 }) {
-  /* 平台绑定尚未接通客户端（Steam 后端已就绪，见 backend/steam-bff），如实显示为未连接 */
   const platforms = [{
-    id: 'steam',
-    n: 'Steam',
-    d: '绑定入口接入中',
-    on: false,
-    c: '#9bc1d6'
-  }, {
     id: 'playstation',
     n: 'PlayStation',
     d: '规划中',
@@ -766,6 +759,17 @@ function MeScreen({
   }, theme === 'game' ? '跟随所选游戏的氛围配色' : '点击切换为当前游戏主题色')), /*#__PURE__*/React.createElement("div", {
     className: 'switch' + (theme === 'game' ? ' on' : '')
   }, /*#__PURE__*/React.createElement("i", null))), /*#__PURE__*/React.createElement("div", {
+    className: "sec-h"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "t"
+  }, "Steam \u65F6\u957F"), /*#__PURE__*/React.createElement("div", {
+    className: "ln"
+  })), /*#__PURE__*/React.createElement(SteamPlaytimeCard, {
+    me: me,
+    onRequireLogin: () => {
+      onLogout && onLogout();
+    }
+  }), /*#__PURE__*/React.createElement("div", {
     className: "sec-h"
   }, /*#__PURE__*/React.createElement("div", {
     className: "t"

@@ -1,0 +1,312 @@
+function spDate(value) {
+  const date = new Date(value.getTime() - value.getTimezoneOffset() * 60000);
+  return date.toISOString().slice(0, 10);
+}
+function spShift(value, days) {
+  const date = new Date(`${value}T12:00:00`);
+  date.setDate(date.getDate() + days);
+  return spDate(date);
+}
+function spResolveRange(kind, customFrom, customTo) {
+  const to = spDate(new Date());
+  if (kind === '30') return {
+    from: spShift(to, -29),
+    to
+  };
+  if (kind === 'lastMonth') {
+    const now = new Date();
+    const start = new Date(now.getFullYear(), now.getMonth() - 1, 1, 12);
+    const end = new Date(now.getFullYear(), now.getMonth(), 0, 12);
+    return {
+      from: spDate(start),
+      to: spDate(end)
+    };
+  }
+  if (kind === 'custom') {
+    if (!customFrom || !customTo) throw new Error('请选择自定义开始与结束日期');
+    return {
+      from: customFrom,
+      to: customTo
+    };
+  }
+  return {
+    from: spShift(to, -6),
+    to
+  };
+}
+function spHours(minutes) {
+  return (Math.round(Number(minutes || 0) / 60 * 10) / 10).toFixed(1);
+}
+function spTime(value) {
+  if (!value) return '尚无快照';
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) ? date.toLocaleString('zh-CN', {
+    hour12: false
+  }) : value;
+}
+function PlaytimeReportView({
+  report
+}) {
+  if (!report) return null;
+  if (report.status === 'empty') return /*#__PURE__*/React.createElement("div", {
+    className: "sp-empty"
+  }, report.summary);
+  const maxGame = Math.max(1, ...(report.games || []).map(game => game.minutes));
+  const maxTrend = Math.max(1, ...(report.trend || []).map(point => point.minutes));
+  return /*#__PURE__*/React.createElement("div", {
+    className: "sp-report"
+  }, report.status === 'baseline' && /*#__PURE__*/React.createElement("div", {
+    className: "sp-notice"
+  }, "\u5F53\u524D\u4E3A Steam \u5B98\u65B9\u8FD1\u4E24\u5468\u57FA\u7EBF\uFF1B\u79EF\u7D2F\u4E0B\u4E00\u4EFD\u5FEB\u7167\u540E\uFF0C\u5F00\u59CB\u751F\u6210\u7CBE\u786E\u533A\u95F4\u5468\u62A5\u3002"), report.status === 'partial' && /*#__PURE__*/React.createElement("div", {
+    className: "sp-notice"
+  }, "\u6570\u636E\u4ECE ", report.coverage.from, " \u8D77\u5B8C\u6574\uFF0C\u65E9\u4E8E\u8FD9\u4E00\u5929\u7684\u533A\u95F4\u672A\u8BA1\u5165\u3002"), /*#__PURE__*/React.createElement("div", {
+    className: "sp-kpis"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("b", null, spHours(report.totalMinutes)), /*#__PURE__*/React.createElement("span", null, report.periodLabel, "\u5C0F\u65F6")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("b", null, report.activeCount), /*#__PURE__*/React.createElement("span", null, "\u5728\u73A9\u6B3E\u6570")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("b", null, report.gameCount), /*#__PURE__*/React.createElement("span", null, "\u5E93\u5B58\u6E38\u620F")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("b", null, report.backlogCount), /*#__PURE__*/React.createElement("span", null, "\u5C1A\u672A\u5F00\u5C01"))), /*#__PURE__*/React.createElement("p", {
+    className: "sp-summary"
+  }, report.summary), report.trend?.length > 0 && /*#__PURE__*/React.createElement("div", {
+    className: "sp-section"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "sp-section-title"
+  }, "\u65F6\u6BB5\u8D8B\u52BF ", /*#__PURE__*/React.createElement("span", null, "\u6309\u91C7\u96C6\u95F4\u9694")), /*#__PURE__*/React.createElement("div", {
+    className: "sp-trend-wrap"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "sp-trend"
+  }, report.trend.map(point => /*#__PURE__*/React.createElement("div", {
+    className: "sp-trend-col",
+    key: `${point.from}-${point.to}`,
+    title: `${point.from} 至 ${point.to}：${spHours(point.minutes)} 小时${point.days > 1 ? `（${point.days} 天累计）` : ''}`
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "sp-trend-value"
+  }, point.minutes ? spHours(point.minutes) : ''), /*#__PURE__*/React.createElement("div", {
+    className: "sp-trend-track"
+  }, /*#__PURE__*/React.createElement("i", {
+    style: {
+      height: `${point.minutes ? Math.max(8, point.minutes / maxTrend * 100) : 2}%`
+    }
+  })), /*#__PURE__*/React.createElement("span", {
+    className: "sp-trend-date"
+  }, point.to.slice(5))))))), /*#__PURE__*/React.createElement("div", {
+    className: "sp-section"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "sp-section-title"
+  }, "\u6E38\u620F\u5206\u5E03 ", /*#__PURE__*/React.createElement("span", null, report.periodLabel)), report.games?.length ? report.games.slice(0, 8).map(game => /*#__PURE__*/React.createElement("div", {
+    className: "sp-game",
+    key: game.appId
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "sp-game-head"
+  }, /*#__PURE__*/React.createElement("span", null, game.name, game.isNew && /*#__PURE__*/React.createElement("em", null, "\u65B0\u5165\u5E93")), /*#__PURE__*/React.createElement("b", null, "+", spHours(game.minutes), "h")), /*#__PURE__*/React.createElement("div", {
+    className: "sp-game-bar"
+  }, /*#__PURE__*/React.createElement("i", {
+    style: {
+      width: `${Math.max(3, game.minutes / maxGame * 100)}%`
+    }
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "sp-game-total"
+  }, "\u7D2F\u8BA1 ", spHours(game.totalMinutes), " \u5C0F\u65F6"))) : /*#__PURE__*/React.createElement("div", {
+    className: "sp-empty"
+  }, "\u8FD9\u4E00\u5468\u671F\u6CA1\u6709\u65B0\u589E\u6E38\u73A9\u65F6\u957F\u3002")), report.backlogCount > 0 && /*#__PURE__*/React.createElement("div", {
+    className: "sp-backlog"
+  }, "\u5F85\u5F00\u5C01\uFF1A", report.backlogSample.slice(0, 3).join('、'), report.backlogCount > 3 ? ` 等 ${report.backlogCount} 款` : ''), /*#__PURE__*/React.createElement("details", {
+    className: "sp-markdown"
+  }, /*#__PURE__*/React.createElement("summary", null, "\u67E5\u770B\u5B8C\u6574\u6587\u5B57\u5468\u62A5"), /*#__PURE__*/React.createElement("pre", null, report.markdown)), /*#__PURE__*/React.createElement("div", {
+    className: "sp-freshness"
+  }, "\u6570\u636E\u622A\u81F3 ", spTime(report.capturedAt), " \xB7 \u65F6\u957F\u6765\u81EA Steam \u516C\u5F00\u6570\u636E"));
+}
+function SteamPlaytimeCard({
+  me,
+  onRequireLogin
+}) {
+  const A = window.YBAccount;
+  const who = me?.id || '';
+  const generation = useRef(0);
+  const [linked, setLinked] = useState(false);
+  const [link, setLink] = useState(null);
+  const [report, setReport] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState('');
+  const [err, setErr] = useState('');
+  const [steamId, setSteamId] = useState('');
+  const [rangeKind, setRangeKind] = useState('week');
+  const [customFrom, setCustomFrom] = useState(() => spShift(spDate(new Date()), -6));
+  const [customTo, setCustomTo] = useState(() => spDate(new Date()));
+  const [unlinkOpen, setUnlinkOpen] = useState(false);
+  const load = useCallback(async rangeOverride => {
+    if (!who || !A?.steam) return;
+    const seq = ++generation.current;
+    setLoading(true);
+    setErr('');
+    try {
+      const status = await A.steam.status();
+      if (seq !== generation.current) return;
+      setLinked(status.linked);
+      setLink(status.link);
+      let next = null;
+      if (status.linked) {
+        const range = rangeOverride || spResolveRange(rangeKind, customFrom, customTo);
+        next = await A.steam.report(range);
+      }
+      if (seq !== generation.current) return;
+      setReport(next);
+    } catch (ex) {
+      if (seq === generation.current) setErr(ex && ex.message || 'Steam 数据加载失败');
+    } finally {
+      if (seq === generation.current) setLoading(false);
+    }
+  }, [who, rangeKind, customFrom, customTo]);
+  useEffect(() => {
+    generation.current++;
+    setReport(null);
+    setErr('');
+    setLinked(false);
+    setLink(null);
+    load();
+    return () => {
+      generation.current++;
+    };
+  }, [who]);
+  const bind = async e => {
+    e.preventDefault();
+    if (busy || !steamId.trim()) return;
+    setBusy('bind');
+    setErr('');
+    try {
+      await A.steam.link(steamId.trim());
+      setSteamId('');
+      await load();
+    } catch (ex) {
+      setErr(ex && ex.message || '绑定失败');
+    } finally {
+      setBusy('');
+    }
+  };
+  const refresh = async () => {
+    if (busy) return;
+    setBusy('refresh');
+    setErr('');
+    try {
+      await A.steam.refresh();
+      await load();
+    } catch (ex) {
+      setErr(ex && ex.message || '采集失败');
+    } finally {
+      setBusy('');
+    }
+  };
+  const unlink = async () => {
+    if (busy) return;
+    setBusy('unlink');
+    setErr('');
+    try {
+      await A.steam.unlink();
+      generation.current++;
+      setLinked(false);
+      setLink(null);
+      setReport(null);
+      setUnlinkOpen(false);
+    } catch (ex) {
+      setErr(ex && ex.message || '解绑失败');
+    } finally {
+      setBusy('');
+    }
+  };
+  const changeRange = kind => {
+    setRangeKind(kind);
+    if (kind !== 'custom') {
+      try {
+        load(spResolveRange(kind, customFrom, customTo));
+      } catch (ex) {
+        setErr(ex.message);
+      }
+    }
+  };
+  if (!me) return /*#__PURE__*/React.createElement("section", {
+    className: "sp-card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "sp-head"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "sp-eyebrow"
+  }, "STEAM WEEKLY"), /*#__PURE__*/React.createElement("h3", null, "\u6E38\u620F\u65F6\u957F\u5468\u62A5"))), /*#__PURE__*/React.createElement("p", {
+    className: "sp-summary"
+  }, "\u767B\u5F55\u540E\u7ED1\u5B9A\u516C\u5F00 SteamID64\uFF0C\u5373\u53EF\u67E5\u770B\u81EA\u5DF1\u7684\u65F6\u957F\u5206\u5E03\u3001\u8D8B\u52BF\u548C\u5468\u62A5\u3002"), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-primary sp-main-btn",
+    onClick: onRequireLogin
+  }, "\u767B\u5F55\u540E\u4F7F\u7528"));
+  return /*#__PURE__*/React.createElement("section", {
+    className: "sp-card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "sp-head"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "sp-eyebrow"
+  }, "STEAM WEEKLY"), /*#__PURE__*/React.createElement("h3", null, "\u6E38\u620F\u65F6\u957F\u5468\u62A5")), linked && /*#__PURE__*/React.createElement("button", {
+    className: "sp-refresh",
+    onClick: refresh,
+    disabled: !!busy || loading
+  }, busy === 'refresh' ? '采集中…' : '刷新')), link && /*#__PURE__*/React.createElement("div", {
+    className: "sp-linked"
+  }, /*#__PURE__*/React.createElement("span", null, "SteamID64 \xB7\xB7\xB7", link.steamId.slice(-4)), /*#__PURE__*/React.createElement("button", {
+    onClick: () => setUnlinkOpen(true)
+  }, "\u89E3\u7ED1")), err && /*#__PURE__*/React.createElement("div", {
+    className: "sp-error"
+  }, err), !linked && !loading && /*#__PURE__*/React.createElement("form", {
+    className: "sp-bind",
+    onSubmit: bind
+  }, /*#__PURE__*/React.createElement("p", null, "\u8F93\u5165\u4F60\u7684\u516C\u5F00 SteamID64\u3002\u6E38\u4F34\u53EA\u8BFB\u53D6\u516C\u5F00\u6E38\u620F\u5E93\u4E0E\u65F6\u957F\uFF0C\u4E0D\u9700\u8981 Steam \u5BC6\u7801\uFF0CAPI Key \u53EA\u4FDD\u5B58\u5728\u670D\u52A1\u7AEF\u3002"), /*#__PURE__*/React.createElement("div", {
+    className: "sp-bind-row"
+  }, /*#__PURE__*/React.createElement("input", {
+    value: steamId,
+    onChange: e => setSteamId(e.target.value),
+    placeholder: "7656\u2026\uFF0817 \u4F4D\uFF09",
+    inputMode: "numeric"
+  }), /*#__PURE__*/React.createElement("button", {
+    className: "btn btn-primary",
+    disabled: busy === 'bind' || !steamId.trim()
+  }, busy === 'bind' ? '绑定中…' : '绑定'))), unlinkOpen && /*#__PURE__*/React.createElement("div", {
+    className: "sp-unlink"
+  }, /*#__PURE__*/React.createElement("span", null, "\u89E3\u7ED1\u4F1A\u5220\u9664\u672C\u8D26\u53F7\u7684\u5168\u90E8 Steam \u65F6\u957F\u5FEB\u7167\u3002"), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("button", {
+    onClick: () => setUnlinkOpen(false),
+    disabled: !!busy
+  }, "\u53D6\u6D88"), /*#__PURE__*/React.createElement("button", {
+    onClick: unlink,
+    disabled: !!busy
+  }, busy === 'unlink' ? '解绑中…' : '确认解绑'))), linked && /*#__PURE__*/React.createElement("div", {
+    className: "sp-range"
+  }, /*#__PURE__*/React.createElement("select", {
+    value: rangeKind,
+    onChange: e => changeRange(e.target.value),
+    "aria-label": "\u5468\u62A5\u65F6\u6BB5"
+  }, /*#__PURE__*/React.createElement("option", {
+    value: "week"
+  }, "\u6700\u8FD1 7 \u5929"), /*#__PURE__*/React.createElement("option", {
+    value: "30"
+  }, "\u6700\u8FD1 30 \u5929"), /*#__PURE__*/React.createElement("option", {
+    value: "lastMonth"
+  }, "\u4E0A\u4E2A\u6708"), /*#__PURE__*/React.createElement("option", {
+    value: "custom"
+  }, "\u81EA\u5B9A\u4E49")), rangeKind === 'custom' && /*#__PURE__*/React.createElement("div", {
+    className: "sp-custom"
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "date",
+    value: customFrom,
+    onChange: e => setCustomFrom(e.target.value)
+  }), /*#__PURE__*/React.createElement("span", null, "\u81F3"), /*#__PURE__*/React.createElement("input", {
+    type: "date",
+    value: customTo,
+    onChange: e => setCustomTo(e.target.value)
+  }), /*#__PURE__*/React.createElement("button", {
+    onClick: () => {
+      try {
+        load(spResolveRange('custom', customFrom, customTo));
+      } catch (ex) {
+        setErr(ex.message);
+      }
+    }
+  }, "\u5E94\u7528"))), loading && /*#__PURE__*/React.createElement("div", {
+    className: "sp-loading"
+  }, "\u6B63\u5728\u8BFB\u53D6 Steam \u6570\u636E\u2026"), linked && !loading && /*#__PURE__*/React.createElement(PlaytimeReportView, {
+    report: report
+  }));
+}
+Object.assign(window, {
+  SteamPlaytimeCard,
+  PlaytimeReportView
+});
