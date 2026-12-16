@@ -1,8 +1,8 @@
-# youban-bff · 攻略簿（Companion AI）
+# youban-bff · 对外 API（账号 / 进度 / 攻略簿 / 内容）
 
 > 设计背景与取舍见 `docs/攻略簿-CompanionAI-设计.md`。本页是**怎么跑 + 接口速查**。
 
-零依赖 Node（≥ 22.9）。密钥只在这里；客户端永远只见 BFF。
+零依赖 Node（≥ 20）。密钥只在这里；客户端永远只见 BFF。账号与同步的设计见 `docs/账号与数据永久化-设计.md`，AI 部分见 `docs/AI-infra-gbot-设计.md`。
 
 ## 本地跑
 
@@ -16,7 +16,7 @@ npm run dev                   # http://127.0.0.1:8787（--watch 热重启）
 
 ## 接口
 
-身份：请求头 `x-yb-device: <客户端 uuid>`（内测期）；接真账号后改 `Authorization: Bearer <JWT>`，只动 `server.mjs` 的 `identityOf()`。
+身份：已登录带 `Authorization: Bearer <accessToken>`（→ user_id）；游客带 `x-yb-device: <客户端 uuid>`。带了 token 但无效 → 401（不会悄悄降级成设备身份）。
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
@@ -71,7 +71,7 @@ lib/providers/        glm（OpenAI 兼容流式）| mock；加厂商 = 加一个
 lib/store/            file（本地 JSON）| supabase（service_role 经 REST）
 ```
 
-纯函数都有单测：`cd src && npx vitest run test/companion.test.js`。
+纯函数都有单测：`cd src && npx vitest run test/companion.test.js test/account.test.js`。
 
 ## Steam 时长每日采集
 

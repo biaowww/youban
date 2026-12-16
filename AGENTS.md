@@ -36,7 +36,15 @@ npm start                # electron 分支：开发运行
 npm run build:ui         # 改了 renderer/*.jsx 后，重新预编译 dist/
 # tauri 分支：
 npm run tauri dev        # 需 Rust 工具链；等价 cargo tauri dev
-npm run tauri build      # 打包；首次先 cargo tauri icon ../../logo.png
+npm run tauri build      # 桌面打包；首次先 cargo tauri icon ../../logo.png
+# iOS（须先安装并启动完整 Xcode，Command Line Tools 不够）：
+# 本机 Rust 装在工作区、未改系统 PATH；新 shell 先设：
+export RUSTUP_HOME=/Users/wvngbvao483/offcircle_dev/youban/.toolchain/rustup
+export CARGO_HOME=/Users/wvngbvao483/offcircle_dev/youban/.toolchain/cargo
+export PATH="$CARGO_HOME/bin:$PATH"
+npm run tauri ios init   # 首次生成 Xcode 工程
+npm run tauri ios dev    # 模拟器 / 真机开发验收
+npm run tauri ios build  # iOS 发布构建
 ```
 
 ## 目录地图 — 什么事在哪做

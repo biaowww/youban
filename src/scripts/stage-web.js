@@ -2,8 +2,8 @@
    游伴 YouBan · Tauri 前端暂存脚本（tauri 分支专用）
    把 renderer 组装成一个「自包含静态目录」 src/web-dist/，供 Tauri 的
    frontendDist 使用。配方与 .github/workflows/pages.yml 保持一致：
-     - 入口 index.html = renderer/preview.html（数据走内嵌 mock-data.js，
-       不依赖 Electron IPC / Tauri 命令）
+     - 入口 index.html = renderer/preview.html（游戏数据走内嵌 mock-data.js，
+       不依赖 Electron IPC；Steam 官方绑定外跳走 Tauri open_external 命令）
      - "../services/ 改写为 "services/（打包目录不能引用上级路径）
    用法： node scripts/stage-web.js            （先跑 build-ui.js 再暂存）
           node scripts/stage-web.js --no-build （跳过 UI 预编译）
@@ -20,7 +20,7 @@ const OUT = path.join(SRC, 'web-dist');
 
 const DIRS = ['dist', 'vendor', 'assets', 'tokens', 'fonts'];
 const FILES = [
-  'app.css', 'screens.css', 'v10.css', 'companion.css', 'desktop.css',
+  'app.css', 'screens.css', 'v10.css', 'companion.css', 'desktop.css', 'steam-playtime.css',
   'adapt.js', 'account.js', 'mock-data.js', 'steam-fixtures.js',
 ];
 // 不进包的文件（体积大且运行时不用）
