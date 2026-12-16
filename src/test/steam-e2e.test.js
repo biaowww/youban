@@ -12,6 +12,7 @@ const SECRET = 'steam-e2e-secret-at-least-32-chars-000';
 const users = new Map();
 const links = new Map();
 const snapshots = new Map();
+const linkStates = new Map();
 let fake;
 let bff;
 let fakePort;
@@ -22,6 +23,7 @@ let log = '';
 const readBody = async req => {
   let text = '';
   for await (const chunk of req) text += chunk;
+  if (req.headers['content-type'] === 'application/x-www-form-urlencoded') return Object.fromEntries(new URLSearchParams(text));
   return text ? JSON.parse(text) : {};
 };
 const send = (res, status, body) => {
@@ -67,6 +69,10 @@ beforeAll(async () => {
       if (entry) users.delete(entry[0]);
       return send(res, 204);
     }
+    if (req.method === 'POST' && url.pathname === '/openid/login') {
+      res.writeHead(200, { 'Content-Type': 'text/plain' });
+      return res.end(body['openid.mode'] === 'check_authentication' ? 'is_valid:true\n' : 'is_valid:false\n');
+    }
     if (url.pathname === '/IPlayerService/GetOwnedGames/v1/') {
       if (url.searchParams.get('key') !== 'steam-e2e-key') return send(res, 403, {});
       return send(res, 200, { response: { games: currentGames } });
@@ -75,10 +81,29 @@ beforeAll(async () => {
       const userId = url.searchParams.get('user_id')?.slice(3);
       if (req.method === 'GET') return send(res, 200, links.has(userId) ? [links.get(userId)] : []);
       if (req.method === 'POST') {
-        links.set(body.user_id, { platform_uid: body.platform_uid, linked_at: '2026-12-15T00:00:00.000Z' });
+        links.set(body.user_id, { platform_uid: body.platform_uid, linked_at: '2026-12-15T00:00:00.000Z', meta: body.meta });
         return send(res, 201, [{ platform_uid: body.platform_uid, linked_at: '2026-12-15T00:00:00.000Z' }]);
       }
       if (req.method === 'DELETE') { links.delete(userId); return send(res, 204); }
+    }
+    if (url.pathname === '/rest/v1/steam_link_states') {
+      if (req.method === 'POST') {
+        linkStates.set(body.state_hash, { ...body, consumed_at: null });
+        return send(res, 201, {});
+      }
+      if (req.method === 'PATCH') {
+        const hash = url.searchParams.get('state_hash')?.slice(3);
+        const row = linkStates.get(hash);
+        const expiresAfter = url.searchParams.get('expires_at=gt.');
+        if (!row || row.consumed_at || (expiresAfter && row.expires_at <= expiresAfter)) return send(res, 200, []);
+        row.consumed_at = body.consumed_at;
+        return send(res, 200, [{ user_id: row.user_id, return_to: row.return_to }]);
+      }
+      if (req.method === 'DELETE') {
+        const userId = url.searchParams.get('user_id')?.slice(3);
+        for (const [hash, row] of linkStates) if (row.user_id === userId) linkStates.delete(hash);
+        return send(res, 204);
+      }
     }
     if (url.pathname === '/rest/v1/steam_playtime_snapshots') {
       const userId = url.searchParams.get('user_id')?.slice(3) || body.user_id;
@@ -115,7 +140,8 @@ beforeAll(async () => {
     cwd: path.join(ROOT, 'backend', 'bff'),
     env: { ...process.env, PORT: String(bffPort), PROVIDER: 'mock', COMPANION_STORE: 'supabase', SUPABASE_URL: `http://127.0.0.1:${fakePort}`,
       SERVICE_ROLE_KEY: 'service-e2e', ANON_KEY: 'anon-e2e', JWT_SECRET: SECRET, INVITE_CODES: 'YB-E2E', STEAM_API_KEY: 'steam-e2e-key',
-      STEAM_API_BASE: `http://127.0.0.1:${fakePort}`, STEAM_REFRESH_COOLDOWN_SECONDS: '0' },
+      STEAM_API_BASE: `http://127.0.0.1:${fakePort}`, STEAM_REFRESH_COOLDOWN_SECONDS: '0', PUBLIC_BASE_URL: base,
+      STEAM_OPENID_ENDPOINT: `http://127.0.0.1:${fakePort}/openid/login` },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   bff.stdout.on('data', data => { log += data; });
@@ -141,6 +167,25 @@ async function call(method, route, body, token) {
   return { status: response.status, body: await response.json() };
 }
 
+async function completeSteamBinding(token) {
+  const connected = await call('POST', '/api/me/steam/connect', { returnTo: 'http://127.0.0.1:18081/renderer/preview.html' }, token);
+  expect(connected.status).toBe(200);
+  const login = new URL(connected.body.loginUrl);
+  expect(login.searchParams.get('openid.mode')).toBe('checkid_setup');
+  const callback = new URL(login.searchParams.get('openid.return_to'));
+  callback.searchParams.set('openid.ns', 'http://specs.openid.net/auth/2.0');
+  callback.searchParams.set('openid.mode', 'checkid_setup');
+  callback.searchParams.set('openid.op_endpoint', `${login.origin}${login.pathname}`);
+  callback.searchParams.set('openid.claimed_id', 'https://steamcommunity.com/openid/id/76561190000000001');
+  const response = await fetch(callback);
+  expect(response.status).toBe(200);
+  const html = await response.text();
+  expect(html).toContain('Steam 绑定成功');
+  expect(html).toContain('返回游伴');
+  expect(html).toContain('http://127.0.0.1:18081/renderer/preview.html');
+  return { connected, callback };
+}
+
 describe('Steam 周报 · 真实 BFF 端到端', () => {
   it('注册 → 绑定 → 采集 → 基线与精确周报 → 解绑清理', async () => {
     const signup = await call('POST', '/api/auth/signup', { account: 'steam_e2e', password: 'correct-horse', invite: 'YB-E2E' });
@@ -148,9 +193,10 @@ describe('Steam 周报 · 真实 BFF 端到端', () => {
     const token = signup.body.accessToken;
     const userId = signup.body.user.id;
 
-    expect((await call('PUT', '/api/me/steam', { steamId: 'bad' }, token)).status).toBe(400);
-    const linked = await call('PUT', '/api/me/steam', { steamId: '76561190000000001' }, token);
-    expect(linked).toMatchObject({ status: 200, body: { linked: true, link: { steamId: '76561190000000001' } } });
+    expect((await call('PUT', '/api/me/steam', { steamId: '76561190000000001' }, token)).status).toBe(404);
+    const { callback } = await completeSteamBinding(token);
+    expect((await fetch(callback)).status).toBe(400);
+    expect(links.get(userId).meta.source).toBe('openid');
 
     const refreshed = await call('POST', '/api/me/steam/refresh', {}, token);
     expect(refreshed).toMatchObject({ status: 200, body: { ok: true, gameCount: 3 } });
@@ -179,7 +225,7 @@ describe('Steam 周报 · 真实 BFF 端到端', () => {
     expect(status).toMatchObject({ status: 200, body: { linked: false, link: null, lastCapture: null } });
     expect(rowsFor(userId)).toEqual([]);
 
-    await call('PUT', '/api/me/steam', { steamId: '76561190000000001' }, token);
+    await completeSteamBinding(token);
     expect((await call('POST', '/api/me/steam/refresh', {}, token)).status).toBe(200);
     expect(rowsFor(userId)).toHaveLength(1);
     expect((await call('DELETE', '/api/me', { password: 'correct-horse' }, token)).status).toBe(200);

@@ -101,6 +101,18 @@ describe('删除账号', () => {
   });
 });
 
+describe('Steam 官方绑定入口', () => {
+  it('通过当前登录会话请求一次性 OpenID 登录地址', async () => {
+    const { A, calls } = boot({
+      session: sess(),
+      handler: async () => ({ status: 200, body: { loginUrl: 'https://steamcommunity.com/openid/login?example=1', expiresAt: '2026-12-16T00:10:00.000Z' } }),
+    });
+    expect(await A.steam.connect()).toMatchObject({ loginUrl: 'https://steamcommunity.com/openid/login?example=1' });
+    expect(calls[0]).toMatchObject({ method: 'POST', body: {}, headers: { Authorization: 'Bearer AT1' } });
+    expect(new URL(calls[0].url).pathname).toBe('/yb/api/me/steam/connect');
+  });
+});
+
 describe('续期', () => {
   it('离过期 > 60s 不续；快过期才续，且并发只发一次', async () => {
     let n = 0;

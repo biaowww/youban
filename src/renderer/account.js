@@ -175,7 +175,7 @@
 
   const steam = {
     status: () => authCall('GET', '/api/me/steam'),
-    link: steamId => authCall('PUT', '/api/me/steam', { steamId }),
+    connect: returnTo => authCall('POST', '/api/me/steam/connect', { returnTo }),
     unlink: () => authCall('DELETE', '/api/me/steam'),
     refresh: () => authCall('POST', '/api/me/steam/refresh', {}),
     report: ({ from, to }) => authCall('GET', `/api/me/steam/report?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),

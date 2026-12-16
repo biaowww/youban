@@ -14,3 +14,16 @@ alter table public.steam_playtime_snapshots enable row level security;
 drop policy if exists steam_playtime_own_read on public.steam_playtime_snapshots;
 create policy steam_playtime_own_read on public.steam_playtime_snapshots
   for select using (auth.uid() = user_id);
+
+create table if not exists public.steam_link_states (
+  state_hash   text primary key,
+  user_id      uuid not null references auth.users(id) on delete cascade,
+  expires_at   timestamptz not null,
+  return_to    text,
+  consumed_at  timestamptz,
+  created_at   timestamptz not null default now()
+);
+
+comment on table public.steam_link_states is 'Steam OpenID 一次性绑定状态；只存 SHA-256 哈希，10 分钟有效';
+create index if not exists idx_steam_link_states_expiry on public.steam_link_states (expires_at);
+alter table public.steam_link_states enable row level security;

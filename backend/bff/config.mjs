@@ -14,6 +14,8 @@ const num = (k, d) => { const v = Number(env(k, d)); return Number.isFinite(v) ?
 export const config = {
   port: num('PORT', 8787),
   corsOrigin: env('CORS_ORIGIN', '*'),            // Electron renderer 是 file:// → Origin "null"，默认放开
+  publicBaseUrl: env('PUBLIC_BASE_URL', 'http://127.0.0.1:8787'),
+  appReturnHosts: String(env('APP_RETURN_HOSTS', 'biaowww.github.io')).split(',').map(s => s.trim()).filter(Boolean),
 
   /* 大模型：provider=glm（默认）| mock（无 key 本地开发/跑 UI 用） */
   provider: env('PROVIDER', 'glm'),
@@ -52,6 +54,8 @@ export const config = {
   steam: {
     apiKey: env('STEAM_API_KEY', ''),
     baseUrl: env('STEAM_API_BASE', 'https://api.steampowered.com'),
+    openIdEndpoint: env('STEAM_OPENID_ENDPOINT', 'https://steamcommunity.com/openid/login'),
+    openIdReturnTo: env('STEAM_OPENID_RETURN_TO', ''),
     timeZone: env('STEAM_SNAPSHOT_TIMEZONE', 'Asia/Shanghai'),
     refreshCooldownSeconds: num('STEAM_REFRESH_COOLDOWN_SECONDS', 60),
     collectIntervalMs: num('STEAM_COLLECT_INTERVAL_MS', 250),

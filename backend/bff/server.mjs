@@ -34,7 +34,7 @@ import { createQuota } from './lib/quota.mjs';
 import { getProvider } from './lib/providers/index.mjs';
 import { getStore } from './lib/store/index.mjs';
 import { buildPlaytimeReport, createSnapshot, dateInZone, requireDate, shiftDate, daysBetween, SteamPlaytimeError } from './lib/playtime.mjs';
-import { createSteamApi } from './lib/steamApi.mjs';
+import { buildSteamLoginUrl, createSteamApi, normalizeAppReturnUrl, parseSteamOpenId, verifySteamAssertion } from './lib/steamApi.mjs';
 import { createMemorySteamStore, createSupabaseSteamStore } from './lib/steamStore.mjs';
 
 const games = loadGames(config.gamesDir);
@@ -65,6 +65,14 @@ const text = (res, code, body, type = 'text/plain') => {
   res.writeHead(code, { 'Content-Type': `${type}; charset=utf-8` });
   res.end(body);
 };
+function steamCallbackPage(res, code, ok, returnTo = '') {
+  const title = ok ? 'Steam 绑定成功' : 'Steam 绑定未完成';
+  const message = ok ? '返回游伴后，在「我的 → Steam 时长」查看或刷新你的周报。' : '绑定链接已失效或验证未通过。请返回游伴，重新发起绑定。';
+  const escaped = returnTo.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const back = ok && returnTo ? `<a class="back" href="${escaped}">返回游伴</a>` : '';
+  res.setHeader('Cache-Control', 'no-store');
+  return text(res, code, `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>body{margin:0;background:#f7f4ee;color:#343231;font-family:-apple-system,"PingFang SC",sans-serif}main{max-width:480px;margin:14vh auto;padding:32px}h1{color:#111;font-size:28px}p{font-size:15px;line-height:1.8}strong{color:#c64a2e}.back{display:block;margin-top:24px;padding:13px 18px;border-radius:10px;background:#343231;color:#fff;text-align:center;text-decoration:none;font-weight:700}</style></head><body><main><strong>游伴 YouBan</strong><h1>${title}</h1><p>${message}</p>${back}</main></body></html>`, 'text/html');
+}
 function cors(res) {
   res.setHeader('Access-Control-Allow-Origin', config.corsOrigin);
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-yb-device, Authorization');
@@ -140,6 +148,24 @@ async function handle(req, res) {
     return json(res, 200, g);
   }
 
+  if (p === '/api/auth/steam/callback' && req.method === 'GET') {
+    try {
+      const binding = await steamStore.consumeLinkState(url.searchParams.get('state'));
+      if (!binding) return steamCallbackPage(res, 400, false);
+      const userId = binding.userId;
+      const query = Object.fromEntries(url.searchParams.entries());
+      const steamId = parseSteamOpenId(query, config.steam.openIdEndpoint);
+      if (!steamId) return steamCallbackPage(res, 400, false);
+      const verified = await verifySteamAssertion(query, { endpoint: config.steam.openIdEndpoint });
+      if (!verified) return steamCallbackPage(res, 400, false);
+      await steamStore.upsertLink(userId, steamId);
+      return steamCallbackPage(res, 200, true, binding.returnTo);
+    } catch (error) {
+      console.error(`[bff] Steam callback failed code=${error.code || 'unknown'}`);
+      return steamCallbackPage(res, error.status || 500, false);
+    }
+  }
+
   /* ── 账号 ── */
   if (p.startsWith('/api/auth/') && req.method === 'POST') {
     const body = await readBody(req);
@@ -160,14 +186,16 @@ async function handle(req, res) {
       await steamStore.deleteLink(me.userId);
       return json(res, 200, result);
     }
+    if (p === '/api/me/steam/connect' && req.method === 'POST') {
+      const body = await readBody(req);
+      const returnTo = normalizeAppReturnUrl(body.returnTo, config.appReturnHosts);
+      const { state, expiresAt } = await steamStore.createLinkState(me.userId, returnTo);
+      const callbackUrl = config.steam.openIdReturnTo || `${config.publicBaseUrl.replace(/\/$/, '')}/api/auth/steam/callback`;
+      return json(res, 200, { loginUrl: buildSteamLoginUrl({ returnTo: callbackUrl, state, endpoint: config.steam.openIdEndpoint }), expiresAt });
+    }
     if (p === '/api/me/steam' && req.method === 'GET') {
       const [link, lastCapture] = await Promise.all([steamStore.getLink(me.userId), steamStore.latestCapture(me.userId)]);
       return json(res, 200, { linked: !!link, link, lastCapture });
-    }
-    if (p === '/api/me/steam' && req.method === 'PUT') {
-      const body = await readBody(req);
-      const link = await steamStore.upsertLink(me.userId, body.steamId);
-      return json(res, 200, { linked: true, link });
     }
     if (p === '/api/me/steam' && req.method === 'DELETE') return json(res, 200, await steamStore.deleteLink(me.userId));
     if (p === '/api/me/steam/refresh' && req.method === 'POST') {

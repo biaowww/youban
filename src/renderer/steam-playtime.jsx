@@ -46,8 +46,8 @@ function PlaytimeReportView({ report }) {
       {report.status === 'partial' && <div className="sp-notice">数据从 {report.coverage.from} 起完整，早于这一天的区间未计入。</div>}
       <div className="sp-kpis">
         <div><b>{spHours(report.totalMinutes)}</b><span>{report.periodLabel}小时</span></div>
-        <div><b>{report.activeCount}</b><span>在玩款数</span></div>
-        <div><b>{report.gameCount}</b><span>库存游戏</span></div>
+        <div><b>{report.activeCount}</b><span>活跃项目</span></div>
+        <div><b>{report.gameCount}</b><span>Steam 库存</span></div>
         <div><b>{report.backlogCount}</b><span>尚未开封</span></div>
       </div>
       <p className="sp-summary">{report.summary}</p>
@@ -66,7 +66,7 @@ function PlaytimeReportView({ report }) {
       </div>}
 
       <div className="sp-section">
-        <div className="sp-section-title">游戏分布 <span>{report.periodLabel}</span></div>
+        <div className="sp-section-title">项目分布 <span>{report.periodLabel}</span></div>
         {report.games?.length ? report.games.slice(0, 8).map(game => <div className="sp-game" key={game.appId}>
           <div className="sp-game-head"><span>{game.name}{game.isNew && <em>新入库</em>}</span><b>+{spHours(game.minutes)}h</b></div>
           <div className="sp-game-bar"><i style={{ width: `${Math.max(3, game.minutes / maxGame * 100)}%` }} /></div>
@@ -76,9 +76,18 @@ function PlaytimeReportView({ report }) {
 
       {report.backlogCount > 0 && <div className="sp-backlog">待开封：{report.backlogSample.slice(0, 3).join('、')}{report.backlogCount > 3 ? ` 等 ${report.backlogCount} 款` : ''}</div>}
       <details className="sp-markdown"><summary>查看完整文字周报</summary><pre>{report.markdown}</pre></details>
-      <div className="sp-freshness">数据截至 {spTime(report.capturedAt)} · 时长来自 Steam 公开数据</div>
+      <div className="sp-freshness">数据截至 {spTime(report.capturedAt)} · 含游戏与软件，并行运行分别累计</div>
     </div>
   );
+}
+
+async function spOpenExternal(url) {
+  if (window.gameAPI?.openExternal) return window.gameAPI.openExternal(url);
+  if (window.__TAURI_INTERNALS__?.invoke) return window.__TAURI_INTERNALS__.invoke('open_external', { url });
+  const popup = window.open(url, '_blank');
+  if (popup) popup.opener = null;
+  else window.location.assign(url);
+  return true;
 }
 
 function SteamPlaytimeCard({ me, onRequireLogin }) {
@@ -91,7 +100,7 @@ function SteamPlaytimeCard({ me, onRequireLogin }) {
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState('');
   const [err, setErr] = useState('');
-  const [steamId, setSteamId] = useState('');
+  const [waiting, setWaiting] = useState(false);
   const [rangeKind, setRangeKind] = useState('week');
   const [customFrom, setCustomFrom] = useState(() => spShift(spDate(new Date()), -6));
   const [customTo, setCustomTo] = useState(() => spDate(new Date()));
@@ -105,6 +114,7 @@ function SteamPlaytimeCard({ me, onRequireLogin }) {
       const status = await A.steam.status();
       if (seq !== generation.current) return;
       setLinked(status.linked); setLink(status.link);
+      if (status.linked) setWaiting(false);
       let next = null;
       if (status.linked) {
         const range = rangeOverride || spResolveRange(rangeKind, customFrom, customTo);
@@ -121,17 +131,19 @@ function SteamPlaytimeCard({ me, onRequireLogin }) {
 
   useEffect(() => {
     generation.current++;
-    setReport(null); setErr(''); setLinked(false); setLink(null);
+    setReport(null); setErr(''); setLinked(false); setLink(null); setWaiting(false);
     load();
     return () => { generation.current++; };
   }, [who]);
 
-  const bind = async e => {
-    e.preventDefault();
-    if (busy || !steamId.trim()) return;
+  const bind = async () => {
+    if (busy) return;
     setBusy('bind'); setErr('');
-    try { await A.steam.link(steamId.trim()); setSteamId(''); await load(); }
-    catch (ex) { setErr((ex && ex.message) || '绑定失败'); }
+    try {
+      const { loginUrl } = await A.steam.connect(window.location.href);
+      await spOpenExternal(loginUrl);
+      setWaiting(true);
+    } catch (ex) { setErr((ex && ex.message) || '无法打开 Steam 绑定页'); }
     finally { setBusy(''); }
   };
   const refresh = async () => {
@@ -161,7 +173,7 @@ function SteamPlaytimeCard({ me, onRequireLogin }) {
   if (!me) return (
     <section className="sp-card">
       <div className="sp-head"><div><div className="sp-eyebrow">STEAM WEEKLY</div><h3>游戏时长周报</h3></div></div>
-      <p className="sp-summary">登录后绑定公开 SteamID64，即可查看自己的时长分布、趋势和周报。</p>
+      <p className="sp-summary">登录后通过 Steam 官方账号绑定，即可查看自己的时长分布、趋势和周报。</p>
       <button className="btn btn-primary sp-main-btn" onClick={onRequireLogin}>登录后使用</button>
     </section>
   );
@@ -174,10 +186,15 @@ function SteamPlaytimeCard({ me, onRequireLogin }) {
       </div>
       {link && <div className="sp-linked"><span>SteamID64 ···{link.steamId.slice(-4)}</span><button onClick={() => setUnlinkOpen(true)}>解绑</button></div>}
       {err && <div className="sp-error">{err}</div>}
-      {!linked && !loading && <form className="sp-bind" onSubmit={bind}>
-        <p>输入你的公开 SteamID64。游伴只读取公开游戏库与时长，不需要 Steam 密码，API Key 只保存在服务端。</p>
-        <div className="sp-bind-row"><input value={steamId} onChange={e => setSteamId(e.target.value)} placeholder="7656…（17 位）" inputMode="numeric" /><button className="btn btn-primary" disabled={busy === 'bind' || !steamId.trim()}>{busy === 'bind' ? '绑定中…' : '绑定'}</button></div>
-      </form>}
+      {!linked && !loading && !waiting && <div className="sp-bind">
+        <p>跳转 Steam 官方登录并验证账号归属。游伴不接触你的 Steam 密码，只读取公开游戏库与时长；API Key 只保存在服务端。</p>
+        <button className="btn btn-primary sp-main-btn" onClick={bind} disabled={!!busy}>{busy === 'bind' ? '正在打开 Steam…' : '使用 Steam 账号绑定'}</button>
+      </div>}
+      {!linked && waiting && <div className="sp-waiting">
+        <p>请在 Steam 官方页面完成登录。看到「绑定成功」后回到游伴，再点下方按钮。</p>
+        <button className="btn btn-primary sp-main-btn" onClick={() => load()} disabled={loading}>我已完成绑定</button>
+        <div className="sp-waiting-actions"><button onClick={bind} disabled={!!busy}>重新打开 Steam</button><button onClick={() => setWaiting(false)} disabled={!!busy}>取消</button></div>
+      </div>}
       {unlinkOpen && <div className="sp-unlink"><span>解绑会删除本账号的全部 Steam 时长快照。</span><div><button onClick={() => setUnlinkOpen(false)} disabled={!!busy}>取消</button><button onClick={unlink} disabled={!!busy}>{busy === 'unlink' ? '解绑中…' : '确认解绑'}</button></div></div>}
       {linked && <div className="sp-range">
         <select value={rangeKind} onChange={e => changeRange(e.target.value)} aria-label="周报时段">
