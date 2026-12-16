@@ -140,7 +140,8 @@ function SteamPlaytimeCard({ me, onRequireLogin }) {
     if (busy) return;
     setBusy('bind'); setErr('');
     try {
-      const { loginUrl } = await A.steam.connect(window.location.href);
+      const native = !!window.__TAURI_INTERNALS__;
+      const { loginUrl } = await A.steam.connect(native ? '' : window.location.href);
       await spOpenExternal(loginUrl);
       setWaiting(true);
     } catch (ex) { setErr((ex && ex.message) || '无法打开 Steam 绑定页'); }
