@@ -180,9 +180,10 @@ function SteamPlaytimeCard({
     setBusy('bind');
     setErr('');
     try {
+      const native = !!window.__TAURI_INTERNALS__;
       const {
         loginUrl
-      } = await A.steam.connect(window.location.href);
+      } = await A.steam.connect(native ? '' : window.location.href);
       await spOpenExternal(loginUrl);
       setWaiting(true);
     } catch (ex) {
