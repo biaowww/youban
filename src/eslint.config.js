@@ -13,6 +13,7 @@ module.exports = [
   {
     ignores: [
       'renderer/dist/**',
+      'web-dist/**',
       'renderer/vendor/**',
       'renderer/mock-data.js',     // build:ui 生成产物
       'renderer/*.legacy.js',      // 旧实现，保留不维护
