@@ -4,7 +4,7 @@ import {
   requireDate, requireSteamId, shiftDate, SteamPlaytimeError,
 } from '../../backend/bff/lib/playtime.mjs';
 import { createMemorySteamStore } from '../../backend/bff/lib/steamStore.mjs';
-import { createSteamApi } from '../../backend/bff/lib/steamApi.mjs';
+import { buildSteamLoginUrl, createSteamApi, normalizeAppReturnUrl, parseSteamOpenId, verifySteamAssertion } from '../../backend/bff/lib/steamApi.mjs';
 import { collectSteamSnapshots } from '../../backend/bff/collect-steam.mjs';
 
 const game = (name, total, recent = 0, lastPlayed = 0) => ({ name, playtime_forever: total, playtime_2weeks: recent, rtime_last_played: lastPlayed });
@@ -161,5 +161,67 @@ describe('Steam 时长 · 每日采集器', () => {
       expect((await store.listSnapshots('u1'))).toHaveLength(1);
       expect((await store.listSnapshots('u2'))).toHaveLength(0);
     } finally { log.mockRestore(); warn.mockRestore(); }
+  });
+});
+
+
+describe('Steam OpenID · 官方登录与一次性绑定状态', () => {
+  it('构造官方登录 URL，回调 state 与 realm 匹配', () => {
+    const url = new URL(buildSteamLoginUrl({ returnTo: 'https://api.test/youban-api/api/auth/steam/callback', state: 'state-abc' }));
+    expect(url.origin + url.pathname).toBe('https://steamcommunity.com/openid/login');
+    expect(url.searchParams.get('openid.mode')).toBe('checkid_setup');
+    expect(url.searchParams.get('openid.realm')).toBe('https://api.test');
+    const returnTo = new URL(url.searchParams.get('openid.return_to'));
+    expect(returnTo.pathname).toBe('/youban-api/api/auth/steam/callback');
+    expect(returnTo.searchParams.get('state')).toBe('state-abc');
+  });
+
+  it('只接受 Steam 官方断言端点和合法 SteamID64', () => {
+    const query = {
+      'openid.op_endpoint': 'https://steamcommunity.com/openid/login',
+      'openid.claimed_id': 'https://steamcommunity.com/openid/id/76561190000000001',
+    };
+    expect(parseSteamOpenId(query)).toBe('76561190000000001');
+    expect(parseSteamOpenId({ ...query, 'openid.op_endpoint': 'https://evil.test' })).toBeNull();
+    expect(parseSteamOpenId({ ...query, 'openid.claimed_id': 'https://evil.test/76561190000000001' })).toBeNull();
+  });
+
+  it('向 Steam 原样回验 openid 参数，但不发送 state', async () => {
+    let request;
+    const verified = await verifySteamAssertion({
+      'openid.claimed_id': 'https://steamcommunity.com/openid/id/76561190000000001',
+      'openid.mode': 'checkid_setup', state: 'do-not-send', ignored: 'x',
+    }, { fetchImpl: async (url, init) => {
+      request = { url, init };
+      return { ok: true, text: async () => 'is_valid:true\n' };
+    } });
+    expect(verified).toBe(true);
+    const body = new URLSearchParams(request.init.body);
+    expect(body.get('openid.mode')).toBe('check_authentication');
+    expect(body.has('state')).toBe(false);
+    expect(body.has('ignored')).toBe(false);
+  });
+
+  it('应用回跳只接受游伴网页、本机开发地址、受控文件与应用 scheme', () => {
+    expect(normalizeAppReturnUrl('https://biaowww.github.io/youban/')).toBe('https://biaowww.github.io/youban/');
+    expect(normalizeAppReturnUrl('http://127.0.0.1:18081/renderer/preview.html')).toContain('18081');
+    expect(normalizeAppReturnUrl('youban://steam/linked')).toBe('youban://steam/linked');
+    expect(normalizeAppReturnUrl('file:///Users/test/youban/src/renderer/index.html')).toContain('renderer/index.html');
+    for (const bad of ['https://evil.test/phish', 'http://evil.test', 'file:///etc/passwd', 'javascript:alert(1)']) expect(() => normalizeAppReturnUrl(bad)).toThrow(SteamPlaytimeError);
+  });
+
+  it('绑定状态一次即销、过期拒绝、解绑使未完成状态失效', async () => {
+    let now = new Date('2026-12-16T00:00:00.000Z');
+    const store = createMemorySteamStore({ now: () => now });
+    const first = await store.createLinkState('u1');
+    expect(await store.consumeLinkState(first.state)).toEqual({ userId: 'u1', returnTo: '' });
+    expect(await store.consumeLinkState(first.state)).toBeNull();
+    const expired = await store.createLinkState('u1');
+    now = new Date('2026-12-16T00:11:00.000Z');
+    expect(await store.consumeLinkState(expired.state)).toBeNull();
+    const pending = await store.createLinkState('u2');
+    await store.upsertLink('u2', '76561190000000002');
+    await store.deleteLink('u2');
+    expect(await store.consumeLinkState(pending.state)).toBeNull();
   });
 });

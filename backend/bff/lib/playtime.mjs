@@ -134,12 +134,12 @@ function summaryFor(report) {
   if (report.status === 'baseline') {
     if (!report.totalMinutes) return `已开始采集。Steam 最近两周没有记录到游玩时长；保留下次快照后，就能生成精确的区间周报。`;
     const top = report.games[0];
-    return `已开始采集。Steam 最近两周共记录 ${hoursOf(report.totalMinutes)} 小时、${report.activeCount} 款游戏${top ? `，其中《${top.name}》最多，为 ${hoursOf(top.minutes)} 小时` : ''}。当前是近两周基线，不冒充本周精确值。`;
+    return `已开始采集。Steam 最近两周共记录 ${hoursOf(report.totalMinutes)} 小时、${report.activeCount} 个活跃项目${top ? `，其中《${top.name}》最多，为 ${hoursOf(top.minutes)} 小时` : ''}。当前是近两周基线，不冒充本周精确值。`;
   }
   if (!report.totalMinutes) return `${report.range.from} 至 ${report.range.to} 没有记录到 Steam 游玩时长。`;
   const top = report.games[0];
   const share = Math.round((top.minutes / report.totalMinutes) * 100);
-  let text = `这段时间共游玩 ${hoursOf(report.totalMinutes)} 小时，分布在 ${report.activeCount} 款游戏。主力是《${top.name}》，${hoursOf(top.minutes)} 小时，占 ${share}%。`;
+  let text = `这段时间共游玩 ${hoursOf(report.totalMinutes)} 小时，分布在 ${report.activeCount} 个 Steam 项目。主力是《${top.name}》，${hoursOf(top.minutes)} 小时，占 ${share}%。`;
   if (report.comparison) {
     const delta = report.totalMinutes - report.comparison.totalMinutes;
     text += delta === 0 ? '与上一周期持平。' : `较上一周期${delta > 0 ? '增加' : '减少'} ${hoursOf(Math.abs(delta))} 小时。`;
@@ -158,7 +158,7 @@ export function renderPlaytimeMarkdown(report) {
     lines.push(`- **有游玩记录**：${report.activeCount} 款`);
     lines.push(`- **库存**：${report.gameCount} 款，累计 ${hoursOf(report.totalLibraryMinutes)} 小时`);
     lines.push(`- **尚未开封**：${report.backlogCount} 款`, '');
-    lines.push('## 游戏分布', '');
+    lines.push('## 项目分布', '');
     if (report.games.length) {
       for (const game of report.games.slice(0, 10)) lines.push(`- **${game.name}**：+${hoursOf(game.minutes)} 小时（累计 ${hoursOf(game.totalMinutes)} 小时）`);
     } else lines.push('- 这一周期没有新增游玩时长。');

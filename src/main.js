@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain } = require('electron');
+const { app, BrowserWindow, ipcMain, shell } = require('electron');
 const path = require('path');
 const fs   = require('fs');
 
@@ -54,6 +54,14 @@ ipcMain.handle('get-game-data', (_event, gameId) => {
   } catch (err) {
     throw new Error(`Cannot load game data for "${gameId}": ${err.message}`, { cause: err });
   }
+});
+
+ipcMain.handle('open-external', async (_event, rawUrl) => {
+  const url = new URL(String(rawUrl || ''));
+  const local = ['127.0.0.1', 'localhost'].includes(url.hostname);
+  if (url.protocol !== 'https:' && !(url.protocol === 'http:' && local)) throw new Error('External URL is not allowed');
+  await shell.openExternal(url.toString());
+  return true;
 });
 
 app.whenReady().then(createWindow);

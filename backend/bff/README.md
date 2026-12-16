@@ -28,7 +28,8 @@ npm run dev                   # http://127.0.0.1:8787（--watch 热重启）
 | GET | `/api/me` | 当前账号（须登录） |
 | DELETE | `/api/me` | `{password}` 再次验证后删除账号及全部关联数据，撤销会话 |
 | GET | `/api/me/steam` | Steam 绑定状态与最近采集时间 |
-| PUT | `/api/me/steam` | `{steamId}` 绑定公开 SteamID64（不收集 Steam 密码） |
+| POST | `/api/me/steam/connect` | 生成 10 分钟有效的一次性 Steam OpenID 绑定地址 |
+| GET | `/api/auth/steam/callback` | Steam 回验断言并绑定当前游伴账号；state 一次性且只存哈希 |
 | DELETE | `/api/me/steam` | 解绑并删除本人全部时长快照 |
 | POST | `/api/me/steam/refresh` | 立即采集一次公开游戏库与时长（默认 60 秒冷却） |
 | GET | `/api/me/steam/report?from=&to=` | 区间时长、分布、趋势、环比与 Markdown 周报；默认最近 7 天，单次最多 366 天 |

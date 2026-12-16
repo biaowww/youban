@@ -48,6 +48,8 @@ STEAM_COLLECT_INTERVAL_MS=250
 COMPANION_STORE=supabase
 SUPABASE_URL=http://127.0.0.1:8000
 SERVICE_ROLE_KEY=$SRK
+PUBLIC_BASE_URL=https://comfyui-internal.offcircle-studios.com/youban-api
+APP_RETURN_HOSTS=biaowww.github.io
 GAMES_DIR=/opt/youban/repo/src/data/games
 EOF'
 # 王彪：填 key（在 Mac 的 session 或任意能 ssh 的地方）

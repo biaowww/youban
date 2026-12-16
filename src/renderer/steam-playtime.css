@@ -15,6 +15,10 @@
 .sp-bind-row .btn { flex-shrink: 0; }
 .sp-error { margin-top: 12px; padding: 9px 11px; border-radius: 9px; background: color-mix(in oklab, #d66565 9%, transparent); color: #d66565; font-size: 12px; line-height: 1.5; }
 .sp-notice { margin-top: 12px; padding: 9px 11px; border: 1px solid color-mix(in oklab, var(--accent) 25%, transparent); border-radius: 9px; color: var(--txt-2); background: color-mix(in oklab, var(--accent) 7%, transparent); font-size: 11.5px; line-height: 1.6; }
+.sp-waiting { margin-top: 14px; }
+.sp-waiting p { color: var(--txt-2); font-size: 12px; line-height: 1.7; }
+.sp-waiting-actions { display: flex; justify-content: space-between; margin-top: 8px; }
+.sp-waiting-actions button { border: 0; background: none; color: var(--txt-3); font: 12px var(--font-sans); cursor: pointer; }
 .sp-unlink { margin-top: 12px; padding: 10px; border: 1px solid color-mix(in oklab, #d66565 30%, transparent); border-radius: 10px; color: var(--txt-2); font-size: 12px; }
 .sp-unlink > div { display: flex; justify-content: flex-end; gap: 12px; margin-top: 6px; }
 .sp-unlink button:last-child { color: #d66565; }
