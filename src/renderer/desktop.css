@@ -103,8 +103,12 @@
 
 /* 桌面端「我的」弹窗 */
 .desk-modal-scrim { position: fixed; inset: 0; z-index: 200; background: rgba(6,5,4,.6); backdrop-filter: blur(3px); display: grid; place-items: center; }
-.desk-modal { position: relative; width: 440px; height: 680px; border-radius: 18px; overflow: hidden; box-shadow: 0 40px 90px rgba(0,0,0,.6); }
+.desk-modal { position: relative; display: flex; flex-direction: column; width: 440px; height: 680px; max-height: calc(100dvh - 48px); min-height: 0; border-radius: 18px; overflow: hidden; box-shadow: 0 40px 90px rgba(0,0,0,.6); }
 .desk-modal.yb-app { width: 440px; height: 680px; }
+.desk-modal > .yb-scroll { flex: 1 1 auto; min-height: 0; width: 100%; scrollbar-width: thin; scrollbar-color: var(--hairline) transparent; }
+.desk-modal > .yb-scroll::-webkit-scrollbar { width: 8px; }
+.desk-modal > .yb-scroll::-webkit-scrollbar-thumb { background: var(--hairline); border-radius: 99px; }
+.desk-modal > .yb-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 /* ============================================================
    DesktopShell（2026-09-27）：≥1024px 网页 / 桌面正式布局

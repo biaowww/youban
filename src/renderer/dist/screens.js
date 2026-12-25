@@ -665,7 +665,10 @@ function MeScreen({
   const [deleteOpen, setDeleteOpen] = useState(false);
   const started = games.filter(g => g.currentPct > 0).length;
   return /*#__PURE__*/React.createElement("div", {
-    className: "yb-scroll"
+    className: "yb-scroll",
+    role: "region",
+    "aria-label": "\u4E2A\u4EBA\u8BBE\u7F6E",
+    tabIndex: 0
   }, /*#__PURE__*/React.createElement("div", {
     className: "appbar me-bar"
   }, /*#__PURE__*/React.createElement("button", {

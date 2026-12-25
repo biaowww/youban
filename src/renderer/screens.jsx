@@ -356,7 +356,7 @@ function MeScreen({ games, onClose, theme, setTheme, game, onConnect, onLogout }
   const [deleteOpen, setDeleteOpen] = useState(false);
   const started = games.filter(g => g.currentPct > 0).length;
   return (
-    <div className="yb-scroll">
+    <div className="yb-scroll" role="region" aria-label="个人设置" tabIndex={0}>
       <div className="appbar me-bar"><button className="round-btn" onClick={onClose}><Icon name="back" size={18} /></button>
         <div style={{ flex: 1, textAlign: 'center' }}><div className="ttl" style={{ fontSize: 18 }}>我的</div></div>
         <div style={{ width: 38 }} /></div>
