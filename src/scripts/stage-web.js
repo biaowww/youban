@@ -20,8 +20,8 @@ const OUT = path.join(SRC, 'web-dist');
 
 const DIRS = ['dist', 'vendor', 'assets', 'tokens', 'fonts'];
 const FILES = [
-  'app.css', 'screens.css', 'v10.css', 'companion.css', 'desktop.css', 'steam-playtime.css',
-  'adapt.js', 'account.js', 'mock-data.js', 'steam-fixtures.js',
+  'app.css', 'screens.css', 'v10.css', 'companion.css', 'desktop.css', 'steam-playtime.css', 'annual.css',
+  'adapt.js', 'account.js', 'mock-data.js', 'steam-fixtures.js', 'annual-poster.js',
 ];
 // 不进包的文件（体积大且运行时不用）
 const SKIP = new Set(['babel.min.js', 'preview-multi.js']);
