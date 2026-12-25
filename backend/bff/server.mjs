@@ -65,9 +65,11 @@ const text = (res, code, body, type = 'text/plain') => {
   res.writeHead(code, { 'Content-Type': `${type}; charset=utf-8` });
   res.end(body);
 };
-function steamCallbackPage(res, code, ok, returnTo = '') {
+function steamCallbackPage(res, code, ok, returnTo = '', reason = 'invalid') {
   const title = ok ? 'Steam 绑定成功' : 'Steam 绑定未完成';
-  const message = ok ? '返回游伴后，在「我的 → Steam 时长」查看或刷新你的周报。' : '绑定链接已失效或验证未通过。请返回游伴，重新发起绑定。';
+  const message = ok ? '返回游伴后，在「我的 → Steam 时长」查看或刷新你的周报。'
+    : reason === 'network' ? '游伴暂时无法连接 Steam 完成回验。请恢复网络后直接刷新本页重试；绑定状态在有效期内会保留，无需先重新登录。'
+    : '绑定链接已失效或验证未通过。请返回游伴，重新发起绑定。';
   const escaped = returnTo.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const back = ok && returnTo ? `<a class="back" href="${escaped}">返回游伴</a>` : '';
   res.setHeader('Cache-Control', 'no-store');
@@ -150,19 +152,21 @@ async function handle(req, res) {
 
   if (p === '/api/auth/steam/callback' && req.method === 'GET') {
     try {
-      const binding = await steamStore.consumeLinkState(url.searchParams.get('state'));
-      if (!binding) return steamCallbackPage(res, 400, false);
-      const userId = binding.userId;
+      const state = url.searchParams.get('state');
+      const pending = await steamStore.getLinkState(state);
+      if (!pending) return steamCallbackPage(res, 400, false);
       const query = Object.fromEntries(url.searchParams.entries());
       const steamId = parseSteamOpenId(query, config.steam.openIdEndpoint);
       if (!steamId) return steamCallbackPage(res, 400, false);
       const verified = await verifySteamAssertion(query, { endpoint: config.steam.openIdEndpoint });
       if (!verified) return steamCallbackPage(res, 400, false);
-      await steamStore.upsertLink(userId, steamId);
+      const binding = await steamStore.consumeLinkState(state);
+      if (!binding || binding.userId !== pending.userId) return steamCallbackPage(res, 400, false);
+      await steamStore.upsertLink(binding.userId, steamId);
       return steamCallbackPage(res, 200, true, binding.returnTo);
     } catch (error) {
       console.error(`[bff] Steam callback failed code=${error.code || 'unknown'}`);
-      return steamCallbackPage(res, error.status || 500, false);
+      return steamCallbackPage(res, error.status || 500, false, '', error.code === 'steam_openid_verify' ? 'network' : 'invalid');
     }
   }
 

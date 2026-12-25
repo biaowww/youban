@@ -214,7 +214,9 @@ describe('Steam OpenID · 官方登录与一次性绑定状态', () => {
     let now = new Date('2026-12-16T00:00:00.000Z');
     const store = createMemorySteamStore({ now: () => now });
     const first = await store.createLinkState('u1');
+    expect(await store.getLinkState(first.state)).toEqual({ userId: 'u1', returnTo: '' });
     expect(await store.consumeLinkState(first.state)).toEqual({ userId: 'u1', returnTo: '' });
+    expect(await store.getLinkState(first.state)).toBeNull();
     expect(await store.consumeLinkState(first.state)).toBeNull();
     const expired = await store.createLinkState('u1');
     now = new Date('2026-12-16T00:11:00.000Z');

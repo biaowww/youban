@@ -19,6 +19,7 @@ let fakePort;
 let bffPort;
 let base;
 let log = '';
+let failOpenIdOnce = false;
 
 const readBody = async req => {
   let text = '';
@@ -70,6 +71,7 @@ beforeAll(async () => {
       return send(res, 204);
     }
     if (req.method === 'POST' && url.pathname === '/openid/login') {
+      if (failOpenIdOnce) { failOpenIdOnce = false; return send(res, 500, { error: 'temporary upstream failure' }); }
       res.writeHead(200, { 'Content-Type': 'text/plain' });
       return res.end(body['openid.mode'] === 'check_authentication' ? 'is_valid:true\n' : 'is_valid:false\n');
     }
@@ -87,6 +89,13 @@ beforeAll(async () => {
       if (req.method === 'DELETE') { links.delete(userId); return send(res, 204); }
     }
     if (url.pathname === '/rest/v1/steam_link_states') {
+      if (req.method === 'GET') {
+        const hash = url.searchParams.get('state_hash')?.slice(3);
+        const row = linkStates.get(hash);
+        const expiresAfter = url.searchParams.get('expires_at=gt.');
+        const valid = row && !row.consumed_at && (!expiresAfter || row.expires_at > expiresAfter);
+        return send(res, 200, valid ? [{ user_id: row.user_id, return_to: row.return_to }] : []);
+      }
       if (req.method === 'POST') {
         linkStates.set(body.state_hash, { ...body, consumed_at: null });
         return send(res, 201, {});
@@ -167,7 +176,7 @@ async function call(method, route, body, token) {
   return { status: response.status, body: await response.json() };
 }
 
-async function completeSteamBinding(token) {
+async function completeSteamBinding(token, retryAfterFailure = false) {
   const connected = await call('POST', '/api/me/steam/connect', { returnTo: 'http://127.0.0.1:18081/renderer/preview.html' }, token);
   expect(connected.status).toBe(200);
   const login = new URL(connected.body.loginUrl);
@@ -177,6 +186,12 @@ async function completeSteamBinding(token) {
   callback.searchParams.set('openid.mode', 'checkid_setup');
   callback.searchParams.set('openid.op_endpoint', `${login.origin}${login.pathname}`);
   callback.searchParams.set('openid.claimed_id', 'https://steamcommunity.com/openid/id/76561190000000001');
+  if (retryAfterFailure) {
+    failOpenIdOnce = true;
+    const failed = await fetch(callback);
+    expect(failed.status).toBe(502);
+    expect(await failed.text()).toContain('直接刷新本页重试');
+  }
   const response = await fetch(callback);
   expect(response.status).toBe(200);
   const html = await response.text();
@@ -194,7 +209,7 @@ describe('Steam 周报 · 真实 BFF 端到端', () => {
     const userId = signup.body.user.id;
 
     expect((await call('PUT', '/api/me/steam', { steamId: '76561190000000001' }, token)).status).toBe(404);
-    const { callback } = await completeSteamBinding(token);
+    const { callback } = await completeSteamBinding(token, true);
     expect((await fetch(callback)).status).toBe(400);
     expect(links.get(userId).meta.source).toBe('openid');
 

@@ -34,6 +34,11 @@ export function createMemorySteamStore({ now = () => new Date() } = {}) {
       states.set(hashState(state), { userId, expiresAt, returnTo });
       return { state, expiresAt };
     },
+    async getLinkState(state) {
+      const row = states.get(hashState(String(state || '')));
+      if (!row || Date.parse(row.expiresAt) <= now().getTime()) return null;
+      return { userId: row.userId, returnTo: row.returnTo || '' };
+    },
     async consumeLinkState(state) {
       const hash = hashState(String(state || ''));
       const row = states.get(hash);
@@ -101,6 +106,11 @@ export function createSupabaseSteamStore({ url, serviceKey, fetchImpl = fetch })
       const expiresAt = stateExpiry();
       await query('POST', 'steam_link_states', { state_hash: hashState(state), user_id: userId, expires_at: expiresAt, return_to: returnTo || null });
       return { state, expiresAt };
+    },
+    async getLinkState(state) {
+      const now = new Date().toISOString();
+      const rows = await query('GET', `steam_link_states?select=user_id,return_to&state_hash=eq.${hashState(String(state || ''))}&consumed_at=is.null&expires_at=gt.${encodeURIComponent(now)}&limit=1`) || [];
+      return rows[0] ? { userId: rows[0].user_id, returnTo: rows[0].return_to || '' } : null;
     },
     async consumeLinkState(state) {
       const now = new Date().toISOString();
