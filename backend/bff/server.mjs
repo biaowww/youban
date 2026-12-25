@@ -34,6 +34,7 @@ import { createQuota } from './lib/quota.mjs';
 import { getProvider } from './lib/providers/index.mjs';
 import { getStore } from './lib/store/index.mjs';
 import { buildPlaytimeReport, createSnapshot, dateInZone, requireDate, shiftDate, daysBetween, SteamPlaytimeError } from './lib/playtime.mjs';
+import { buildAnnualReport } from './lib/annual.mjs';
 import { buildSteamLoginUrl, createSteamApi, normalizeAppReturnUrl, parseSteamOpenId, verifySteamAssertion } from './lib/steamApi.mjs';
 import { createMemorySteamStore, createSupabaseSteamStore } from './lib/steamStore.mjs';
 
@@ -218,6 +219,16 @@ async function handle(req, res) {
         steamRefreshes.delete(me.userId);
         throw error;
       }
+    }
+    if (p === '/api/me/steam/annual' && req.method === 'GET') {
+      const link = await steamStore.getLink(me.userId);
+      if (!link) throw new SteamPlaytimeError('steam_not_linked', '请先绑定 Steam 账号', 409);
+      const today = dateInZone(new Date(), config.steam.timeZone);
+      const rawYear = url.searchParams.get('year') || today.slice(0, 4);
+      if (!/^20\d{2}$/.test(rawYear)) throw new SteamPlaytimeError('bad_year', '年度需为四位年份');
+      const year = Number(rawYear);
+      const snapshots = await steamStore.listSnapshots(me.userId, { from: `${year}-01-01`, to: `${year}-12-31` });
+      return json(res, 200, { steamId: link.steamId, ...buildAnnualReport(snapshots, { year, today }) });
     }
     if (p === '/api/me/steam/report' && req.method === 'GET') {
       const link = await steamStore.getLink(me.userId);

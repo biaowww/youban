@@ -232,6 +232,10 @@ describe('Steam 周报 · 真实 BFF 端到端', () => {
     expect(report).toMatchObject({ status: 200, body: { status: 'ready', totalMinutes: 600, activeCount: 2, gameCount: 3, backlogCount: 1 } });
     expect(report.body.games.map(game => [game.name, game.minutes])).toEqual([['Game A', 300], ['Game B', 300]]);
     expect(report.body.markdown).toContain('Steam 游戏周报');
+    const annual = await call('GET', `/api/me/steam/annual?year=${to.slice(0, 4)}`, undefined, token);
+    expect(annual).toMatchObject({ status: 200, body: { totalMinutes: 600, activeCount: 2, precision: 'estimated' } });
+    expect(annual.body.coverage.snapshotCount).toBe(2);
+    expect((await call('GET', '/api/me/steam/annual?year=bad', undefined, token)).status).toBe(400);
     expect((await call('GET', `/api/me/steam/report?from=${to}&to=${from}`, undefined, token)).status).toBe(400);
     expect((await call('GET', `/api/me/steam/report?from=2020-01-01&to=${to}`, undefined, token)).status).toBe(400);
 

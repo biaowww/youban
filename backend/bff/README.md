@@ -33,6 +33,7 @@ npm run dev                   # http://127.0.0.1:8787（--watch 热重启）
 | DELETE | `/api/me/steam` | 解绑并删除本人全部时长快照 |
 | POST | `/api/me/steam/refresh` | 立即采集一次公开游戏库与时长（默认 60 秒冷却） |
 | GET | `/api/me/steam/report?from=&to=` | 区间时长、分布、趋势、环比与 Markdown 周报；默认最近 7 天，单次最多 366 天 |
+| GET | `/api/me/steam/annual?year=` | 年度快照差值、项目排行、月度节奏与覆盖口径；跨月区间明确标记均摊估算 |
 | GET | `/api/me/progress` | 我的全部进度 |
 | PUT | `/api/me/progress/:gameId` | `{pct, source?}` 写进度（后写为准，同时追加历史） |
 | POST | `/api/me/claim-device` | 认领本设备游客期间写的攻略簿 |

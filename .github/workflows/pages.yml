@@ -48,6 +48,8 @@ jobs:
           cp src/renderer/companion.css      _site/companion.css
           cp src/renderer/desktop.css        _site/desktop.css
           cp src/renderer/steam-playtime.css _site/steam-playtime.css
+          cp src/renderer/annual.css         _site/annual.css
+          cp src/renderer/annual-poster.js   _site/annual-poster.js
           cp src/renderer/preview.html       _site/preview.html
           cp src/renderer/preview-multi.html _site/preview-multi.html
           # 入口：手机端 App demo
