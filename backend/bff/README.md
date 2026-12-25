@@ -81,7 +81,7 @@ lib/store/            file（本地 JSON）| supabase（service_role 经 REST）
 npm run collect:steam
 ```
 
-采集器逐个读取已绑定用户的公开游戏库，按 `STEAM_SNAPSHOT_TIMEZONE`（默认 `Asia/Shanghai`）每天 upsert 一份快照；单账号失败不阻断其它账号。生产用 `deploy/youban-steam-collector.timer` 每日运行一次，不要在客户端放 Key。首份快照只提供 Steam 官方近两周基线，第二份起才计算精确区间差值。
+采集器逐个读取已绑定用户的公开游戏库，按 `STEAM_SNAPSHOT_TIMEZONE`（默认 `Asia/Shanghai`）每天 upsert 一份快照；单账号失败不阻断其它账号。生产用 `deploy/youban-steam-collector.timer` 每日运行一次，不要在客户端放 Key。首份快照只提供 Steam 官方近两周基线，第二份起才计算精确区间差值。OpenID state 在绑定成功后才消耗；临时回验网络失败时，有效期内可直接刷新同一回调重试。
 
 ## 上线（offcircle-cloud）
 
