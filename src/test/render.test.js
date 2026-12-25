@@ -58,6 +58,8 @@ beforeAll(() => {
   inject(read('vendor/react-dom.min.js'));
   inject(read('adapt.js'));
   inject(read('dist/components.js'));
+  inject(read('annual-poster.js'));
+  inject(read('dist/annual.js'));
   inject(read('dist/steam-playtime.js'));
   inject(read('dist/screens.js'));
   inject(read('dist/desktop.js'));
@@ -149,6 +151,13 @@ describe('界面冒烟渲染 · 每款游戏 × 每个界面', () => {
     it('LoginScreen', () => { expectClean('LoginScreen', { onLogin: noop }); });
     it('DeleteAccountPanel', () => { expectClean('DeleteAccountPanel', { onCancel: noop, onDeleted: noop }); });
     it('SteamPlaytimeCard (游客)', () => { expectClean('SteamPlaytimeCard', { me: null, onRequireLogin: noop }); });
+    it('AnnualReportContent (年度旅程)', () => {
+      expectClean('AnnualReportContent', { report: win.ANNUAL_DEMO });
+      const result = renderComp('AnnualReportContent', { report: win.ANNUAL_DEMO });
+      expect(result.html).toContain('设计演示数据');
+      expect(result.html).toContain('327.0');
+      expect(result.html).toContain('区间均摊估算');
+    });
     it('PlaytimeReportView', () => {
       expectClean('PlaytimeReportView', { report: {
         status: 'ready', range: { from: '2026-12-09', to: '2026-12-15' }, coverage: { from: '2026-12-08', to: '2026-12-15', partial: false },

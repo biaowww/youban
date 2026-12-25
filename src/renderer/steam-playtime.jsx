@@ -105,6 +105,7 @@ function SteamPlaytimeCard({ me, onRequireLogin }) {
   const [customFrom, setCustomFrom] = useState(() => spShift(spDate(new Date()), -6));
   const [customTo, setCustomTo] = useState(() => spDate(new Date()));
   const [unlinkOpen, setUnlinkOpen] = useState(false);
+  const [annualOpen, setAnnualOpen] = useState(false);
 
   const load = useCallback(async rangeOverride => {
     if (!who || !A?.steam) return;
@@ -183,7 +184,8 @@ function SteamPlaytimeCard({ me, onRequireLogin }) {
     <section className="sp-card">
       <div className="sp-head">
         <div><div className="sp-eyebrow">STEAM WEEKLY</div><h3>游戏时长周报</h3></div>
-        {linked && <button className="sp-refresh" onClick={refresh} disabled={!!busy || loading}>{busy === 'refresh' ? '采集中…' : '刷新'}</button>}
+        <div className="sp-head-actions"><button className="sp-refresh" onClick={() => setAnnualOpen(true)}>年度旅程</button>
+        {linked && <button className="sp-refresh" onClick={refresh} disabled={!!busy || loading}>{busy === 'refresh' ? '采集中…' : '刷新'}</button>}</div>
       </div>
       {link && <div className="sp-linked"><span>SteamID64 ···{link.steamId.slice(-4)}</span><button onClick={() => setUnlinkOpen(true)}>解绑</button></div>}
       {err && <div className="sp-error">{err}</div>}
@@ -205,6 +207,7 @@ function SteamPlaytimeCard({ me, onRequireLogin }) {
       </div>}
       {loading && <div className="sp-loading">正在读取 Steam 数据…</div>}
       {linked && !loading && <PlaytimeReportView report={report} />}
+      {annualOpen && <AnnualReportModal me={me} onClose={() => setAnnualOpen(false)} />}
     </section>
   );
 }

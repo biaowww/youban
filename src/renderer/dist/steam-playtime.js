@@ -139,6 +139,7 @@ function SteamPlaytimeCard({
   const [customFrom, setCustomFrom] = useState(() => spShift(spDate(new Date()), -6));
   const [customTo, setCustomTo] = useState(() => spDate(new Date()));
   const [unlinkOpen, setUnlinkOpen] = useState(false);
+  const [annualOpen, setAnnualOpen] = useState(false);
   const load = useCallback(async rangeOverride => {
     if (!who || !A?.steam) return;
     const seq = ++generation.current;
@@ -250,11 +251,16 @@ function SteamPlaytimeCard({
     className: "sp-head"
   }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     className: "sp-eyebrow"
-  }, "STEAM WEEKLY"), /*#__PURE__*/React.createElement("h3", null, "\u6E38\u620F\u65F6\u957F\u5468\u62A5")), linked && /*#__PURE__*/React.createElement("button", {
+  }, "STEAM WEEKLY"), /*#__PURE__*/React.createElement("h3", null, "\u6E38\u620F\u65F6\u957F\u5468\u62A5")), /*#__PURE__*/React.createElement("div", {
+    className: "sp-head-actions"
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "sp-refresh",
+    onClick: () => setAnnualOpen(true)
+  }, "\u5E74\u5EA6\u65C5\u7A0B"), linked && /*#__PURE__*/React.createElement("button", {
     className: "sp-refresh",
     onClick: refresh,
     disabled: !!busy || loading
-  }, busy === 'refresh' ? '采集中…' : '刷新')), link && /*#__PURE__*/React.createElement("div", {
+  }, busy === 'refresh' ? '采集中…' : '刷新'))), link && /*#__PURE__*/React.createElement("div", {
     className: "sp-linked"
   }, /*#__PURE__*/React.createElement("span", null, "SteamID64 \xB7\xB7\xB7", link.steamId.slice(-4)), /*#__PURE__*/React.createElement("button", {
     onClick: () => setUnlinkOpen(true)
@@ -324,6 +330,9 @@ function SteamPlaytimeCard({
     className: "sp-loading"
   }, "\u6B63\u5728\u8BFB\u53D6 Steam \u6570\u636E\u2026"), linked && !loading && /*#__PURE__*/React.createElement(PlaytimeReportView, {
     report: report
+  }), annualOpen && /*#__PURE__*/React.createElement(AnnualReportModal, {
+    me: me,
+    onClose: () => setAnnualOpen(false)
   }));
 }
 Object.assign(window, {

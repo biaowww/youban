@@ -4,6 +4,7 @@
 .sp-head h3 { margin: 4px 0 0; font-size: 16px; }
 .sp-refresh { min-width: 54px; padding: 7px 11px; border: 1px solid var(--hairline); border-radius: 9px; background: var(--chip); color: var(--txt); font: 600 12px var(--font-sans); cursor: pointer; }
 .sp-refresh:disabled { opacity: .5; }
+.sp-head-actions { display: flex; gap: 6px; }
 .sp-summary { margin: 14px 0; color: var(--txt-2); font-size: 13px; line-height: 1.75; }
 .sp-main-btn { width: 100%; }
 .sp-linked { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; color: var(--txt-3); font: 11px var(--font-mono); }

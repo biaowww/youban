@@ -179,6 +179,7 @@
     unlink: () => authCall('DELETE', '/api/me/steam'),
     refresh: () => authCall('POST', '/api/me/steam/refresh', {}),
     report: ({ from, to }) => authCall('GET', `/api/me/steam/report?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
+    annual: year => authCall('GET', `/api/me/steam/annual?year=${encodeURIComponent(year)}`),
   };
 
   const api = {

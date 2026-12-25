@@ -83,13 +83,13 @@ function normalizeSnapshot(raw) {
   };
 }
 
-function normalizedSnapshots(snapshots) {
+export function normalizedSnapshots(snapshots) {
   return (snapshots || []).map(normalizeSnapshot)
     .filter(s => /^\d{4}-\d{2}-\d{2}$/.test(s.capturedOn))
     .sort((a, b) => a.capturedOn.localeCompare(b.capturedOn));
 }
 
-function diffSnapshots(start, end) {
+export function diffSnapshots(start, end) {
   const games = [];
   const newGames = [];
   for (const [appId, game] of Object.entries(end.games)) {
@@ -116,7 +116,7 @@ function latestBefore(snapshots, date, inclusive = true) {
   return snapshots.filter(s => inclusive ? s.capturedOn <= date : s.capturedOn < date).at(-1) || null;
 }
 
-function libraryStats(snapshot) {
+export function libraryStats(snapshot) {
   const all = Object.values(snapshot?.games || {});
   const backlog = all.filter(game => game.playtimeForeverMin === 0).map(game => game.name).sort((a, b) => a.localeCompare(b));
   return {
