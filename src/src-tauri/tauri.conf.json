@@ -48,6 +48,9 @@
     ],
     "shortDescription": "游伴 YouBan — 游戏进度陪伴",
     "publisher": "Off-Circle Studios",
+    "iOS": {
+      "minimumSystemVersion": "15.0"
+    },
     "windows": {
       "webviewInstallMode": { "type": "downloadBootstrapper" },
       "nsis": {

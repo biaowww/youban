@@ -41,7 +41,8 @@ npm run tauri build      # 桌面打包；首次先 cargo tauri icon ../../logo.
 # 本机 Rust 装在工作区、未改系统 PATH；新 shell 先设：
 export RUSTUP_HOME=/Users/wvngbvao483/my_project/youban/.toolchain/rustup
 export CARGO_HOME=/Users/wvngbvao483/my_project/youban/.toolchain/cargo
-export PATH="$CARGO_HOME/bin:$PATH"
+# 使用原生 ARM Homebrew 与工作区 XcodeGen，避免 Intel /usr/local 权限问题：
+export PATH="/opt/homebrew/bin:/Users/wvngbvao483/my_project/youban/.toolchain/xcodegen/xcodegen/bin:$CARGO_HOME/bin:$PATH"
 npm run tauri ios init   # 首次生成 Xcode 工程
 npm run tauri ios dev    # 模拟器 / 真机开发验收
 npm run tauri ios build  # iOS 发布构建
