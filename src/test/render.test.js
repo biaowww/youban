@@ -151,12 +151,13 @@ describe('界面冒烟渲染 · 每款游戏 × 每个界面', () => {
     it('LoginScreen', () => { expectClean('LoginScreen', { onLogin: noop }); });
     it('DeleteAccountPanel', () => { expectClean('DeleteAccountPanel', { onCancel: noop, onDeleted: noop }); });
     it('SteamPlaytimeCard (游客)', () => { expectClean('SteamPlaytimeCard', { me: null, onRequireLogin: noop }); });
-    it('AnnualReportContent (年度旅程)', () => {
-      expectClean('AnnualReportContent', { report: win.ANNUAL_DEMO });
-      const result = renderComp('AnnualReportContent', { report: win.ANNUAL_DEMO });
-      expect(result.html).toContain('设计演示数据');
-      expect(result.html).toContain('327.0');
-      expect(result.html).toContain('区间均摊估算');
+    it('AnnualReportContent (三页年度旅程)', () => {
+      for (const [page, text] of [[0, '86'], [1, '每一局'], [2, '你的偏好']]) {
+        expectClean('AnnualReportContent', { report: win.ANNUAL_DEMO, page, theme: 'gold' });
+        const result = renderComp('AnnualReportContent', { report: win.ANNUAL_DEMO, page, theme: 'gold' });
+        expect(result.html).toContain('设计演示数据');
+        expect(result.html).toContain(text);
+      }
     });
     it('PlaytimeReportView', () => {
       expectClean('PlaytimeReportView', { report: {
