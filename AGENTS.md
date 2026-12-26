@@ -48,18 +48,20 @@ export PATH="/opt/homebrew/bin:/Volumes/macSSD/offcircle_dev(macSSD)/youban/.too
 npm run tauri ios init   # 首次生成 Xcode 工程
 npm run tauri ios dev    # 模拟器 / 真机开发验收
 npm run tauri ios build  # iOS 发布构建
-# 同一 Wi-Fi 真机联调（本机 BFF 代理端口示例 19000）：
-# LAN_IP=$(ipconfig getifaddr en0)
-# APPLE_DEVELOPMENT_TEAM=PQL262F734 YB_DEV_BFF="http://$LAN_IP:19000" npm run tauri ios dev -- --host "$LAN_IP" '设备名'
-# 仅联调时设置 YB_DEV_BFF；stage-web 会放行局域网 Web HTTP，正常构建自动移除该权限。
+# 当前实体机推荐 USB 链路（本机 BFF 端口示例 19000）：
+# USB_IP=$(ipconfig getifaddr en12)
+# APPLE_DEVELOPMENT_TEAM=PQL262F734 YB_DEV_BFF="http://$USB_IP:19000" npm run tauri ios dev -- --host "$USB_IP" '设备名'
+# Wi-Fi 可用时也可用 en1 的 LAN_IP；仅联调时设置 YB_DEV_BFF，正常构建自动移除本地 HTTP 权限。
 ```
 
-## 真机接手状态（2026-12-26）
+## 真机开发状态（2026-12-27）
 
-- 功能基线为 electron `dee2d1d`、tauri `40c3f49`，467 项 Vitest 与 2 项 Rust 安全测试通过；年度三页分享和新图标已完成，**通过的是原生模拟器，不是实体 iPhone**。
-- 当前个人 Apple Development 证书有效，Team ID 为 `PQL262F734`；设备为 iPhone 17 / iOS 27.3.1，开发者模式已开启，Xcode 设备支持缓存已完整准备，组织 TestFlight 仍等 D-U-N-S。
-- 真机尚未安装。阻塞在 Apple 开发镜像个性化：`gs.apple.com` 返回 HTTP 401，外层 `CoreDevice 12040 / 12051`，底层 `CryptexKitHost.TatsuError 4`（`tss request failed: [3501] http unauthorized`）。更换网络、补组件和域名直连均未解决，后续可继续查设备注册、签名凭证与 DDI 路径，**不要把它表述为已证明无解**。
-- Steam 新 Key 已由王彪提供，只能存服务端安全配置，不进仓库、文档或日志；不再要求注销或重申请。年度官方 Replay 不依赖此 Key，周报恢复情况以 `domains/youban/tasks.md` 为准。
+- 功能基线为 electron `dee2d1d`、tauri `40c3f49`，467 项 Vitest 与 2 项 Rust 安全测试通过；年度三页分享和新图标已完成。
+- 当前个人 Apple Development 证书有效，Team ID 为 `PQL262F734`；设备为 iPhone 17 / iOS 27.3.1，开发者模式已开启，组织 TestFlight 仍等 D-U-N-S。
+- **个人签名 App 已安装到实体 iPhone，并已实际打开登录页**。此前 `CoreDevice 12040 / 12051`、`CryptexKitHost.TatsuError 4` 在双端代理 / VPN 全部关闭后解除；若复发先查代理，不要先重装 Xcode 或改 Steam Key。
+- Wi-Fi 地址 `192.168.1.183:1431` 无入站连接时，已验证 USB 链路 `169.254.44.177` 可用。健康检查、开发页面和真实登录页均已通过该链路验收，数据线需要保持连接。
+- 系统代理可保持关闭；Steam Replay 的本机 BFF 通过 `127.0.0.1:7897` 独立通道访问，已验证年度接口 200。新 Key 只能存服务端或 macOS 钥匙串，不进仓库、文档或日志；不再要求注销或重申请。
+- 实体机年度旅程分享和后续 UI 修整仍待做，不能把启动成功写成全部产品验收完成。
 
 ## 目录地图 — 什么事在哪做
 
