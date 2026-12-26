@@ -5,6 +5,7 @@ const RECORD_START = '\\"data\\":';
 const RECORD_END = '},\\"dataUpdateCount';
 const hours = seconds => (Math.round(Number(seconds || 0) / 36) / 100).toFixed(1);
 const percent = value => Number(value || 0) / 100;
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 function decodeRecord(raw) {
   return JSON.parse(JSON.parse(`"${raw.replace(/\r/g, '\\r').replace(/\n/g, '\\n')}"`));
@@ -128,14 +129,17 @@ export function buildSteamReplayReport(html, { steamId: rawSteamId, year: rawYea
   };
 }
 
-export function createSteamReplay({ baseUrl = 'https://store.steampowered.com', fetchImpl = fetch, timeoutMs = 15000 } = {}) {
+export function createSteamReplay({ baseUrl = 'https://store.steampowered.com', fetchImpl = fetch, timeoutMs = 15000, retries = 2 } = {}) {
   return {
     async annual(steamId, year) {
       requireSteamId(steamId);
       const url = `${baseUrl.replace(/\/$/, '')}/replay/${steamId}/${year}`;
       let response;
-      try { response = await fetchImpl(url, { signal: AbortSignal.timeout(timeoutMs) }); } catch {
-        throw new SteamPlaytimeError('steam_replay_network', '暂时无法连接 Steam Replay，请稍后重试', 502);
+      for (let attempt = 0; attempt <= retries; attempt++) {
+        try { response = await fetchImpl(url, { signal: AbortSignal.timeout(timeoutMs) }); break; } catch {
+          if (attempt >= retries) throw new SteamPlaytimeError('steam_replay_network', '暂时无法连接 Steam Replay，请稍后重试', 502);
+          await wait(250 * (attempt + 1));
+        }
       }
       if (response.status === 404) throw new SteamPlaytimeError('steam_replay_not_found', '这一年的 Steam Replay 尚未生成或暂未公开', 404);
       if (!response.ok) throw new SteamPlaytimeError('steam_replay_upstream', `Steam Replay 暂时不可用（HTTP ${response.status}）`, 502);
