@@ -106,6 +106,7 @@ function SteamPlaytimeCard({ me, onRequireLogin }) {
   const [customTo, setCustomTo] = useState(() => spDate(new Date()));
   const [unlinkOpen, setUnlinkOpen] = useState(false);
   const [annualOpen, setAnnualOpen] = useState(false);
+  const annualInfoRef = useRef(null);
 
   const load = useCallback(async rangeOverride => {
     if (!who || !A?.steam) return;
@@ -184,7 +185,7 @@ function SteamPlaytimeCard({ me, onRequireLogin }) {
     <section className="sp-card">
       <div className="sp-head">
         <div><div className="sp-eyebrow">STEAM WEEKLY</div><h3>游戏时长周报</h3></div>
-        <div className="sp-head-actions"><details className="sp-annual-info"><summary aria-label="年度数据说明">i</summary><div className="sp-annual-tooltip">Steam Replay 年度回顾覆盖 1—12 月；2026 年统计截至 12 月 14 日（GMT），不含离线、私密游戏和非游戏软件。分享页只展示年度内容，统计说明集中在这里。</div></details><button className="sp-refresh" onClick={() => setAnnualOpen(true)}>年度旅程</button>
+        <div className="sp-head-actions"><details ref={annualInfoRef} className="sp-annual-info"><summary aria-label="年度数据说明">i</summary><div className="sp-annual-tooltip">Steam Replay 年度回顾覆盖 1—12 月；2026 年统计截至 12 月 14 日（GMT），不含离线、私密游戏和非游戏软件。分享页只展示年度内容，统计说明集中在这里。</div></details><button className="sp-refresh" onClick={() => { if (annualInfoRef.current) annualInfoRef.current.open = false; setAnnualOpen(true); }}>年度旅程</button>
         {linked && <button className="sp-refresh" onClick={refresh} disabled={!!busy || loading}>{busy === 'refresh' ? '采集中…' : '刷新'}</button>}</div>
       </div>
       {link && <div className="sp-linked"><span>SteamID64 ···{link.steamId.slice(-4)}</span><button onClick={() => setUnlinkOpen(true)}>解绑</button></div>}
