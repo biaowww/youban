@@ -1,0 +1,9 @@
+[Unit]
+Description=游伴 BFF 每分钟健康巡检
+
+[Timer]
+OnCalendar=*-*-* *:*:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
