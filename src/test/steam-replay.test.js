@@ -41,6 +41,18 @@ describe('Steam Replay 官方年度数据', () => {
     expect(report.player.name).toBe('Test Player');
   });
 
+  it('瞬时网络失败会自动进行有限重试', async () => {
+    let calls = 0;
+    const replay = createSteamReplay({ fetchImpl: async () => {
+      calls++;
+      if (calls === 1) throw new Error('temporary network failure');
+      return new Response(html, { status: 200 });
+    } });
+    const report = await replay.annual(REPLAY_STEAM_ID, 2026);
+    expect(calls).toBe(2);
+    expect(report.source).toBe('steam_replay');
+  });
+
   it('Replay 未生成时如实返回错误，不退回片段数据', async () => {
     const replay = createSteamReplay({ fetchImpl: async () => new Response('', { status: 404 }) });
     await expect(replay.annual(REPLAY_STEAM_ID, 2026)).rejects.toMatchObject({ code: 'steam_replay_not_found', status: 404 });
