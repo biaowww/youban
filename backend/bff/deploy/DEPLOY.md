@@ -3,6 +3,12 @@
 > **现场事实（2026-09-16 预检）**：服务器上已有一个在跑的 `youban-bff`（Fastify，`/opt/youban/bff`，端口 8302，systemd `youban-bff.service`，用户 `youban`，功能 = Steam 绑定 + 玩家公开数据，代码**不在 git 里**）。攻略簿**不动它**，作为独立服务并存：目录 `/opt/youban/companion`、单元 `youban-companion`、端口 8787（客户端默认）。将来合并再议。
 > Node 20.20 可跑（systemd 用 EnvironmentFile 注入 env，不依赖 `--env-file`）。全程端口只绑 `127.0.0.1`。
 
+## 2026-12-26 安全更新（已执行）
+
+本次 Steam Replay 年度接口与 `0003_steam_playtime.sql` 已部署。候选服务验证通过后才切换；生产 `.env` 与 `data` 保留，未使用下方旧流程中的删除命令。数据库备份为 `/opt/youban/backups/pre-steam-20261226.sql`，代码备份为 `/opt/youban/backups/companion-20261226.tgz`。线上健康检查与年度接口鉴权均通过；`steam=false`，故采集 timer 尚未启用，待 Key 轮换后再开。
+
+后续更新沿用此原则：先备份、候选验证、保留配置再切换，不直接删除生产目录或密钥文件。
+
 ## 1. 同步文件（本机 → 服务器）
 
 ```bash

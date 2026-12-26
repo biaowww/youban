@@ -30,6 +30,7 @@ beforeAll(() => {
   const dom = new JSDOM('<!DOCTYPE html><html><body><div id="host"></div></body></html>', {
     runScripts: 'dangerously',
     pretendToBeVisual: true,
+    url: 'http://localhost/',
   });
   win = dom.window;
 
@@ -74,7 +75,7 @@ beforeAll(() => {
 afterEach(() => { errors = []; });
 
 /* 渲染一个组件到全新容器，返回容器；断言由调用方做。 */
-function renderComp(compName, props) {
+function renderComp(compName, props, afterRender) {
   const Comp = win[compName];
   if (typeof Comp !== 'function') throw new Error(`组件 ${compName} 未在 window 上找到`);
   const container = win.document.createElement('div');
@@ -83,6 +84,7 @@ function renderComp(compName, props) {
   win.ReactDOM.flushSync(() => {
     root.render(win.React.createElement(Comp, props));
   });
+  if (afterRender) afterRender(container);
   const html = container.innerHTML;
   const childCount = container.childElementCount;
   root.unmount();
@@ -158,6 +160,19 @@ describe('界面冒烟渲染 · 每款游戏 × 每个界面', () => {
         expect(result.html).toContain('设计演示数据');
         expect(result.html).toContain(text);
       }
+    });
+    it('AnnualReportModal (截图分享模式不显示配色与导出工具)', () => {
+      win.history.replaceState({}, '', 'http://localhost/?annualDemo=1');
+      const result = renderComp('AnnualReportModal', { me: null, onClose: noop }, container => {
+        const button = [...container.querySelectorAll('button')].find(item => item.textContent === '进入截图分享模式');
+        expect(button).toBeTruthy();
+        win.ReactDOM.flushSync(() => { button.click(); });
+      });
+      expect(result.html).toContain('annual-presentation-top');
+      expect(result.html).not.toContain('annual-theme-switch');
+      expect(result.html).not.toContain('annual-actions');
+      expect(result.html).not.toContain('不含离线');
+      win.history.replaceState({}, '', 'http://localhost/');
     });
     it('PlaytimeReportView', () => {
       expectClean('PlaytimeReportView', { report: {
