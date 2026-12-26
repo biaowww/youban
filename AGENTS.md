@@ -14,7 +14,7 @@
 
 | 位置 | 路径 | 作用 |
 |---|---|---|
-| **工程代码（本仓库）** | Mac 主开发 `/Users/wvngbvao483/my_project/youban/youban`；PC 备用 `E:\claude_project\youban`；GitHub `biaowww/youban`（`electron` 主线 / `tauri` 发布线） | 全部源码 + AI 协作手册，git 管版本 |
+| **工程代码（本仓库）** | Mac 主开发 `/Volumes/macSSD/offcircle_dev(macSSD)/youban/youban`；PC 备用 `E:\claude_project\youban`；GitHub `biaowww/youban`（`electron` 主线 / `tauri` 发布线） | 全部源码 + AI 协作手册，git 管版本 |
 | **产品文档 canonical** | Google Drive `元艺极客和超元/游伴YouBan/` | PRD / 设计 / 技术 / 运营 / 发布 / 留档；改动先改这里 |
 | **团队镜像** | 飞书云盘 `超元master/游伴YouBan/` | 给团队的镜像，可与 Drive 分化 |
 | **中台总线** | Drive `biaoOS/domains/youban/`（AGENTS.md / memory.md / tasks.md） | 登记 / 记忆 / 任务清单，不存文档本体 |
@@ -39,20 +39,27 @@ npm run tauri dev        # 需 Rust 工具链；等价 cargo tauri dev
 npm run tauri build      # 桌面打包；首次先 cargo tauri icon ../logo.png
 # iOS（须先安装并启动完整 Xcode，Command Line Tools 不够）：
 # 本机 Rust 装在工作区、未改系统 PATH；新 shell 先设：
-export RUSTUP_HOME=/Users/wvngbvao483/my_project/youban/.toolchain/rustup
-export CARGO_HOME=/Users/wvngbvao483/my_project/youban/.toolchain/cargo
+export RUSTUP_HOME=/Volumes/macSSD/offcircle_dev(macSSD)/youban/.toolchain/rustup
+export CARGO_HOME=/Volumes/macSSD/offcircle_dev(macSSD)/youban/.toolchain/cargo
 # 使用原生 ARM Homebrew 与工作区 XcodeGen，避免 Intel /usr/local 权限问题：
-export PATH="/opt/homebrew/bin:/Users/wvngbvao483/my_project/youban/.toolchain/xcodegen/xcodegen/bin:$CARGO_HOME/bin:$PATH"
+export PATH="/opt/homebrew/bin:/Volumes/macSSD/offcircle_dev(macSSD)/youban/.toolchain/xcodegen/xcodegen/bin:$CARGO_HOME/bin:$PATH"
 # Apple Silicon 使用上面的 ARM Node（可用 node -p 'process.arch' 复核）；
 # src/rust-toolchain.toml 供 npm 与 Xcode 子进程共同选择 Rust，不依赖 shell 的默认 toolchain。
 npm run tauri ios init   # 首次生成 Xcode 工程
 npm run tauri ios dev    # 模拟器 / 真机开发验收
 npm run tauri ios build  # iOS 发布构建
 # 同一 Wi-Fi 真机联调（本机 BFF 代理端口示例 19000）：
-# LAN_IP=$(ipconfig getifaddr en1)
-# YB_DEV_BFF="http://$LAN_IP:19000" npm run tauri ios dev -- --host "$LAN_IP" '设备名'
+# LAN_IP=$(ipconfig getifaddr en0)
+# APPLE_DEVELOPMENT_TEAM=PQL262F734 YB_DEV_BFF="http://$LAN_IP:19000" npm run tauri ios dev -- --host "$LAN_IP" '设备名'
 # 仅联调时设置 YB_DEV_BFF；stage-web 会放行局域网 Web HTTP，正常构建自动移除该权限。
 ```
+
+## 真机接手状态（2026-12-26）
+
+- 功能基线为 electron `dee2d1d`、tauri `40c3f49`，467 项 Vitest 与 2 项 Rust 安全测试通过；年度三页分享和新图标已完成，**通过的是原生模拟器，不是实体 iPhone**。
+- 当前个人 Apple Development 证书有效，Team ID 为 `PQL262F734`；设备为 iPhone 17 / iOS 27.3.1，开发者模式已开启，Xcode 设备支持缓存已完整准备，组织 TestFlight 仍等 D-U-N-S。
+- 真机尚未安装。阻塞在 Apple 开发镜像个性化：`gs.apple.com` 返回 HTTP 401，外层 `CoreDevice 12040 / 12051`，底层 `CryptexKitHost.TatsuError 4`（`tss request failed: [3501] http unauthorized`）。更换网络、补组件和域名直连均未解决，后续可继续查设备注册、签名凭证与 DDI 路径，**不要把它表述为已证明无解**。
+- Steam 新 Key 已由王彪提供，只能存服务端安全配置，不进仓库、文档或日志；不再要求注销或重申请。年度官方 Replay 不依赖此 Key，周报恢复情况以 `domains/youban/tasks.md` 为准。
 
 ## 目录地图 — 什么事在哪做
 
