@@ -38,10 +38,10 @@
   function footer(parts, report, p, page, dark = false) {
     const color = dark ? p.onDark : p.ink;
     parts.push(`<line x1="64" y1="1310" x2="1016" y2="1310" stroke="${color}" stroke-width="2"/>`);
-    parts.push(text(64, 1344, source(report), 15, dark ? p.accent : p.muted, 500));
-    parts.push(text(64, 1368, report.source === 'steam_replay' ? '不含离线、私密游戏与非游戏软件 · 官方年度统计口径' : '年度时长取快照差值 · 未记录月份不填零', 14, dark ? p.accent : p.muted, 400));
-    parts.push(text(64, 1392, '游伴 YouBan', 27, color, 800));
-    parts.push(text(1016, 1390, `0${page + 1} · OFF-CIRCLE STUDIO`, 18, color, 700, 'text-anchor="end" letter-spacing="1"'));
+    parts.push(text(64, 1332, source(report), 15, dark ? p.accent : p.muted, 500));
+    parts.push(text(64, 1357, report.source === 'steam_replay' ? '不含离线、私密游戏与非游戏软件 · 官方年度统计口径' : '年度时长取快照差值 · 未记录月份不填零', 14, dark ? p.accent : p.muted, 400));
+    parts.push(text(64, 1394, '游伴 YouBan', 27, color, 800));
+    parts.push(text(1016, 1394, `0${page + 1} · OFF-CIRCLE STUDIO`, 18, color, 700, 'text-anchor="end" letter-spacing="1"'));
     parts.push('</svg>');
     return parts.join('');
   }
