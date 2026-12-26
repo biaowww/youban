@@ -67,10 +67,33 @@ for (const f of FILES) {
 }
 copyDir(path.join(SRC, 'services', 'steam'), path.join(OUT, 'services', 'steam'));
 
-// 3) 入口：preview.html → index.html，改写越级路径
-const html = fs.readFileSync(path.join(RENDERER, 'preview.html'), 'utf8')
+// 3) 入口：preview.html → index.html，改写越级路径；本机联调可显式覆盖 API 地址
+let html = fs.readFileSync(path.join(RENDERER, 'preview.html'), 'utf8')
   .replace(/"\.\.\/services\//g, '"services/');
+const devBff = process.env.YB_DEV_BFF || '';
+if (devBff) {
+  const url = new URL(devBff);
+  if (!['http:', 'https:'].includes(url.protocol)) throw new Error('YB_DEV_BFF 只支持 HTTP(S)');
+  html = html.replace(/window\.__YB_BFF__ = '[^']*';/, `window.__YB_BFF__ = ${JSON.stringify(devBff)};`);
+}
 if (html.includes('"../')) throw new Error('index.html 仍含越级引用 "../ ，请检查 preview.html');
+if (process.platform === 'darwin') {
+  const info = path.join(SRC, 'src-tauri', 'gen', 'apple', 'youban_iOS', 'Info.plist');
+  if (fs.existsSync(info)) {
+    const plist = () => fs.readFileSync(info, 'utf8');
+    if (devBff) {
+      if (!plist().includes('<key>NSAppTransportSecurity</key>')) execFileSync('/usr/libexec/PlistBuddy', ['-c', 'Add :NSAppTransportSecurity dict', info]);
+      for (const key of ['NSAllowsLocalNetworking', 'NSAllowsArbitraryLoadsInWebContent']) {
+        if (!plist().includes(`<key>${key}</key>`)) execFileSync('/usr/libexec/PlistBuddy', ['-c', `Add :NSAppTransportSecurity:${key} bool`, info]);
+        execFileSync('/usr/libexec/PlistBuddy', ['-c', `Set :NSAppTransportSecurity:${key} true`, info]);
+      }
+    } else {
+      for (const key of ['NSAllowsLocalNetworking', 'NSAllowsArbitraryLoadsInWebContent']) {
+        if (plist().includes(`<key>${key}</key>`)) execFileSync('/usr/libexec/PlistBuddy', ['-c', `Delete :NSAppTransportSecurity:${key}`, info]);
+      }
+    }
+  }
+}
 fs.writeFileSync(path.join(OUT, 'index.html'), html, 'utf8');
 
 // 4) 自检：index.html 引用的本地 script / css 必须都在 web-dist 里
