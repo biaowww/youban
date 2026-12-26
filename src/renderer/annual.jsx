@@ -33,10 +33,6 @@ function annualError(error) {
   if (message === 'not found') return '年度服务尚未更新，请先更新本机后端再试。';
   return message || '年度报告读取失败，请稍后重试。';
 }
-function annualSource(report) {
-  if (report.source === 'steam_replay') return `Steam Replay 官方年度数据 · ${report.coverage.from} — ${report.coverage.to}（GMT） · 不含离线、私密游戏及非游戏软件`;
-  return `${report.coverage.from} — ${report.coverage.to} · ${report.coverage.snapshotCount || 0} 份快照 · 未记录月份不填零`;
-}
 function annualBlobData(blob) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -99,11 +95,7 @@ async function annualExport(report, page, theme) {
   return `第 ${page + 1} 页 PNG 已保存`;
 }
 
-function AnnualSourceNote({ report }) {
-  return <div className="annual-source">{annualSource(report)}</div>;
-}
-
-function AnnualReportContent({ report, page = 0, theme = 'gold' }) {
+function AnnualReportContent({ report, page = 0, theme = 'gold', presentation = false }) {
   const maxMonth = Math.max(1, ...(report.monthly || []).map(month => month.minutes || 0));
   return (
     <article className={`annual-content annual-page-${page}`} data-theme={theme}>
@@ -133,7 +125,6 @@ function AnnualReportContent({ report, page = 0, theme = 'gold' }) {
         </section>
         <p className="annual-summary">{report.summary}</p>
         {report.achievements != null && <div className="annual-highlight"><b>{report.achievements}<small>个年度成就</small></b><span>{report.totalSessions || 0} 次出发<br />{report.rareAchievements || 0} 个稀有成就</span></div>}
-        <AnnualSourceNote report={report} />
       </>}
 
       {page === 1 && <section className="annual-rhythm">
@@ -150,15 +141,14 @@ function AnnualReportContent({ report, page = 0, theme = 'gold' }) {
           </div>
         </div>
         <div className="annual-ranking"><h3>最常相伴 <span>{report.source === 'steam_replay' ? '按年度占比' : '按记录时长'}</span></h3>
-          {report.games.slice(0, 5).map((game, index) => <div className="annual-rank-row" key={game.appId}><span>0{index + 1}</span><b>{game.name}</b><em>{annualGameMetric(game)}</em></div>)}
+          {report.games.slice(0, presentation ? 3 : 5).map((game, index) => <div className="annual-rank-row" key={game.appId}><span>0{index + 1}</span><b>{game.name}</b><em>{annualGameMetric(game)}</em></div>)}
         </div>
         {report.demo && <div className="annual-demo-note">设计演示数据 · 不是你的真实年度报告</div>}
-        <AnnualSourceNote report={report} />
       </section>}
 
       {page === 2 && <section className="annual-preferences">
         <div className="annual-page-heading"><span>03 · YOUR PLAY STYLE</span><h2>你的偏好，<br />正在成形</h2><p>来自真实游玩，不是 AI 性格判断。</p></div>
-        <div className="annual-tags">{(report.tags || []).map(tag => <span key={tag.id || tag.name}>{tag.name}<small>{tag.weight}</small></span>)}</div>
+        <div className="annual-tags">{(report.tags || []).slice(0, presentation ? 4 : 6).map(tag => <span key={tag.id || tag.name}>{tag.name}<small>{tag.weight}</small></span>)}</div>
         {report.achievements != null && <div className="annual-achievements"><b>{report.achievements}</b><span>个年度成就</span></div>}
         <div className="annual-metric-grid">
           <div><b>{report.rareAchievements || 0}</b><span>稀有成就</span></div>
@@ -170,7 +160,6 @@ function AnnualReportContent({ report, page = 0, theme = 'gold' }) {
         </div></div>
         <p className="annual-community">{report.reviews || 0} 篇评测 · {report.screenshots || 0} 张截图 · {report.totalSessions || 0} 次出发</p>
         {report.demo && <div className="annual-demo-note">设计演示数据 · 不是你的真实年度报告</div>}
-        <AnnualSourceNote report={report} />
       </section>}
     </article>
   );
@@ -181,6 +170,7 @@ function AnnualReportModal({ me, onClose }) {
   const [report, setReport] = useState(demo ? ANNUAL_DEMO : null);
   const [page, setPage] = useState(0);
   const [theme, setTheme] = useState(annualTheme);
+  const [presentation, setPresentation] = useState(false);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
@@ -217,27 +207,28 @@ function AnnualReportModal({ me, onClose }) {
     finally { setBusy(false); }
   };
   return (
-    <div className="annual-scrim">
+    <div className={`annual-scrim${presentation ? ' annual-presentation' : ''}`}>
       <section className="annual-shell" role="dialog" aria-modal="true" aria-label="游伴年度旅程" data-theme={theme}>
-        <header className="annual-topbar"><button onClick={onClose} aria-label="返回">‹</button><div><b>游伴年度旅程</b><span>{demo ? 'DESIGN PREVIEW' : 'STEAM REPLAY · YOUR YEAR'}</span></div>
+        {presentation ? <header className="annual-presentation-top"><button onClick={() => setPresentation(false)} aria-label="返回编辑">‹</button><b>游伴 YouBan</b><span>0{page + 1} / 03</span></header> : <header className="annual-topbar"><button onClick={onClose} aria-label="返回">‹</button><div><b>游伴年度旅程</b><span>{demo ? 'DESIGN PREVIEW' : 'STEAM REPLAY · YOUR YEAR'}</span></div>
           <div className="annual-theme-switch" aria-label="选择海报配色">{ANNUAL_THEMES.map(item => <button key={item.id} className={theme === item.id ? 'on' : ''} style={{ '--swatch': item.color }} onClick={() => { setTheme(item.id); setNotice(''); }} title={item.name} aria-label={item.name} aria-pressed={theme === item.id} />)}</div>
-        </header>
+        </header>}
         <div className="annual-scroll" ref={scrollRef} onTouchStart={event => { touchRef.current = { x: event.touches[0].clientX, y: event.touches[0].clientY }; }} onTouchEnd={event => {
           if (!touchRef.current) return;
           const dx = event.changedTouches[0].clientX - touchRef.current.x;
           const dy = event.changedTouches[0].clientY - touchRef.current.y;
+          if (presentation && dy > 90 && Math.abs(dy) > Math.abs(dx) * 1.4) { setPresentation(false); touchRef.current = null; return; }
           if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.4) goPage(page + (dx < 0 ? 1 : -1));
           touchRef.current = null;
         }}>
           {err && <div className="annual-error">{err}</div>}
           {busy && !report && <div className="annual-loading">正在读取 Steam 官方年度回顾…</div>}
-          {report && <AnnualReportContent report={report} page={page} theme={theme} />}
+          {report && <AnnualReportContent report={report} page={page} theme={theme} presentation={presentation} />}
         </div>
-        <footer className="annual-actions">
+        {!presentation && <footer className="annual-actions">
           <div className="annual-page-dots">{['总览', '节奏', '偏好'].map((label, index) => <button key={label} className={page === index ? 'on' : ''} onClick={() => goPage(index)} aria-label={`第${index + 1}页：${label}`} aria-pressed={page === index}>0{index + 1} {label}</button>)}</div>
-          <div className="annual-share-note">{notice || `1080 × 1440 PNG · 第 ${page + 1} / 3 页`}</div>
-          <div className="annual-share-row"><button onClick={() => goPage(page - 1)} disabled={page === 0} aria-label="上一页">‹</button><button className="annual-share-button" onClick={share} disabled={!report || busy}>{busy ? '生成中…' : '分享 / 保存本页'}</button><button onClick={() => goPage(page + 1)} disabled={page === 2} aria-label="下一页">›</button></div>
-        </footer>
+          <div className="annual-share-note"><span>{notice || `1080 × 1440 PNG · 第 ${page + 1} / 3 页`}</span><button className="annual-export-link" onClick={share} disabled={!report || busy}>{busy ? '生成中…' : '保存本页 PNG'}</button></div>
+          <div className="annual-share-row"><button onClick={() => goPage(page - 1)} disabled={page === 0} aria-label="上一页">‹</button><button className="annual-share-button" onClick={() => setPresentation(true)} disabled={!report || busy}>进入截图分享模式</button><button onClick={() => goPage(page + 1)} disabled={page === 2} aria-label="下一页">›</button></div>
+        </footer>}
       </section>
     </div>
   );

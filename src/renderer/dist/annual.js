@@ -97,10 +97,6 @@ function annualError(error) {
   if (message === 'not found') return '年度服务尚未更新，请先更新本机后端再试。';
   return message || '年度报告读取失败，请稍后重试。';
 }
-function annualSource(report) {
-  if (report.source === 'steam_replay') return `Steam Replay 官方年度数据 · ${report.coverage.from} — ${report.coverage.to}（GMT） · 不含离线、私密游戏及非游戏软件`;
-  return `${report.coverage.from} — ${report.coverage.to} · ${report.coverage.snapshotCount || 0} 份快照 · 未记录月份不填零`;
-}
 function annualBlobData(blob) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -177,17 +173,11 @@ async function annualExport(report, page, theme) {
   annualDownload(png, report.year, page);
   return `第 ${page + 1} 页 PNG 已保存`;
 }
-function AnnualSourceNote({
-  report
-}) {
-  return /*#__PURE__*/React.createElement("div", {
-    className: "annual-source"
-  }, annualSource(report));
-}
 function AnnualReportContent({
   report,
   page = 0,
-  theme = 'gold'
+  theme = 'gold',
+  presentation = false
 }) {
   const maxMonth = Math.max(1, ...(report.monthly || []).map(month => month.minutes || 0));
   return /*#__PURE__*/React.createElement("article", {
@@ -230,9 +220,7 @@ function AnnualReportContent({
     className: "annual-summary"
   }, report.summary), report.achievements != null && /*#__PURE__*/React.createElement("div", {
     className: "annual-highlight"
-  }, /*#__PURE__*/React.createElement("b", null, report.achievements, /*#__PURE__*/React.createElement("small", null, "\u4E2A\u5E74\u5EA6\u6210\u5C31")), /*#__PURE__*/React.createElement("span", null, report.totalSessions || 0, " \u6B21\u51FA\u53D1", /*#__PURE__*/React.createElement("br", null), report.rareAchievements || 0, " \u4E2A\u7A00\u6709\u6210\u5C31")), /*#__PURE__*/React.createElement(AnnualSourceNote, {
-    report: report
-  })), page === 1 && /*#__PURE__*/React.createElement("section", {
+  }, /*#__PURE__*/React.createElement("b", null, report.achievements, /*#__PURE__*/React.createElement("small", null, "\u4E2A\u5E74\u5EA6\u6210\u5C31")), /*#__PURE__*/React.createElement("span", null, report.totalSessions || 0, " \u6B21\u51FA\u53D1", /*#__PURE__*/React.createElement("br", null), report.rareAchievements || 0, " \u4E2A\u7A00\u6709\u6210\u5C31"))), page === 1 && /*#__PURE__*/React.createElement("section", {
     className: "annual-rhythm"
   }, /*#__PURE__*/React.createElement("div", {
     className: "annual-page-heading"
@@ -260,20 +248,18 @@ function AnnualReportContent({
     className: report.topMonth?.month === month.month ? 'top' : ''
   })), /*#__PURE__*/React.createElement("span", null, month.month, "\u6708"))))), /*#__PURE__*/React.createElement("div", {
     className: "annual-ranking"
-  }, /*#__PURE__*/React.createElement("h3", null, "\u6700\u5E38\u76F8\u4F34 ", /*#__PURE__*/React.createElement("span", null, report.source === 'steam_replay' ? '按年度占比' : '按记录时长')), report.games.slice(0, 5).map((game, index) => /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement("h3", null, "\u6700\u5E38\u76F8\u4F34 ", /*#__PURE__*/React.createElement("span", null, report.source === 'steam_replay' ? '按年度占比' : '按记录时长')), report.games.slice(0, presentation ? 3 : 5).map((game, index) => /*#__PURE__*/React.createElement("div", {
     className: "annual-rank-row",
     key: game.appId
   }, /*#__PURE__*/React.createElement("span", null, "0", index + 1), /*#__PURE__*/React.createElement("b", null, game.name), /*#__PURE__*/React.createElement("em", null, annualGameMetric(game))))), report.demo && /*#__PURE__*/React.createElement("div", {
     className: "annual-demo-note"
-  }, "\u8BBE\u8BA1\u6F14\u793A\u6570\u636E \xB7 \u4E0D\u662F\u4F60\u7684\u771F\u5B9E\u5E74\u5EA6\u62A5\u544A"), /*#__PURE__*/React.createElement(AnnualSourceNote, {
-    report: report
-  })), page === 2 && /*#__PURE__*/React.createElement("section", {
+  }, "\u8BBE\u8BA1\u6F14\u793A\u6570\u636E \xB7 \u4E0D\u662F\u4F60\u7684\u771F\u5B9E\u5E74\u5EA6\u62A5\u544A")), page === 2 && /*#__PURE__*/React.createElement("section", {
     className: "annual-preferences"
   }, /*#__PURE__*/React.createElement("div", {
     className: "annual-page-heading"
   }, /*#__PURE__*/React.createElement("span", null, "03 \xB7 YOUR PLAY STYLE"), /*#__PURE__*/React.createElement("h2", null, "\u4F60\u7684\u504F\u597D\uFF0C", /*#__PURE__*/React.createElement("br", null), "\u6B63\u5728\u6210\u5F62"), /*#__PURE__*/React.createElement("p", null, "\u6765\u81EA\u771F\u5B9E\u6E38\u73A9\uFF0C\u4E0D\u662F AI \u6027\u683C\u5224\u65AD\u3002")), /*#__PURE__*/React.createElement("div", {
     className: "annual-tags"
-  }, (report.tags || []).map(tag => /*#__PURE__*/React.createElement("span", {
+  }, (report.tags || []).slice(0, presentation ? 4 : 6).map(tag => /*#__PURE__*/React.createElement("span", {
     key: tag.id || tag.name
   }, tag.name, /*#__PURE__*/React.createElement("small", null, tag.weight)))), report.achievements != null && /*#__PURE__*/React.createElement("div", {
     className: "annual-achievements"
@@ -287,9 +273,7 @@ function AnnualReportContent({
     className: "annual-community"
   }, report.reviews || 0, " \u7BC7\u8BC4\u6D4B \xB7 ", report.screenshots || 0, " \u5F20\u622A\u56FE \xB7 ", report.totalSessions || 0, " \u6B21\u51FA\u53D1"), report.demo && /*#__PURE__*/React.createElement("div", {
     className: "annual-demo-note"
-  }, "\u8BBE\u8BA1\u6F14\u793A\u6570\u636E \xB7 \u4E0D\u662F\u4F60\u7684\u771F\u5B9E\u5E74\u5EA6\u62A5\u544A"), /*#__PURE__*/React.createElement(AnnualSourceNote, {
-    report: report
-  })));
+  }, "\u8BBE\u8BA1\u6F14\u793A\u6570\u636E \xB7 \u4E0D\u662F\u4F60\u7684\u771F\u5B9E\u5E74\u5EA6\u62A5\u544A")));
 }
 function AnnualReportModal({
   me,
@@ -299,6 +283,7 @@ function AnnualReportModal({
   const [report, setReport] = useState(demo ? ANNUAL_DEMO : null);
   const [page, setPage] = useState(0);
   const [theme, setTheme] = useState(annualTheme);
+  const [presentation, setPresentation] = useState(false);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
@@ -344,14 +329,19 @@ function AnnualReportModal({
     }
   };
   return /*#__PURE__*/React.createElement("div", {
-    className: "annual-scrim"
+    className: `annual-scrim${presentation ? ' annual-presentation' : ''}`
   }, /*#__PURE__*/React.createElement("section", {
     className: "annual-shell",
     role: "dialog",
     "aria-modal": "true",
     "aria-label": "\u6E38\u4F34\u5E74\u5EA6\u65C5\u7A0B",
     "data-theme": theme
-  }, /*#__PURE__*/React.createElement("header", {
+  }, presentation ? /*#__PURE__*/React.createElement("header", {
+    className: "annual-presentation-top"
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: () => setPresentation(false),
+    "aria-label": "\u8FD4\u56DE\u7F16\u8F91"
+  }, "\u2039"), /*#__PURE__*/React.createElement("b", null, "\u6E38\u4F34 YouBan"), /*#__PURE__*/React.createElement("span", null, "0", page + 1, " / 03")) : /*#__PURE__*/React.createElement("header", {
     className: "annual-topbar"
   }, /*#__PURE__*/React.createElement("button", {
     onClick: onClose,
@@ -385,6 +375,11 @@ function AnnualReportModal({
       if (!touchRef.current) return;
       const dx = event.changedTouches[0].clientX - touchRef.current.x;
       const dy = event.changedTouches[0].clientY - touchRef.current.y;
+      if (presentation && dy > 90 && Math.abs(dy) > Math.abs(dx) * 1.4) {
+        setPresentation(false);
+        touchRef.current = null;
+        return;
+      }
       if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.4) goPage(page + (dx < 0 ? 1 : -1));
       touchRef.current = null;
     }
@@ -395,8 +390,9 @@ function AnnualReportModal({
   }, "\u6B63\u5728\u8BFB\u53D6 Steam \u5B98\u65B9\u5E74\u5EA6\u56DE\u987E\u2026"), report && /*#__PURE__*/React.createElement(AnnualReportContent, {
     report: report,
     page: page,
-    theme: theme
-  })), /*#__PURE__*/React.createElement("footer", {
+    theme: theme,
+    presentation: presentation
+  })), !presentation && /*#__PURE__*/React.createElement("footer", {
     className: "annual-actions"
   }, /*#__PURE__*/React.createElement("div", {
     className: "annual-page-dots"
@@ -408,7 +404,11 @@ function AnnualReportModal({
     "aria-pressed": page === index
   }, "0", index + 1, " ", label))), /*#__PURE__*/React.createElement("div", {
     className: "annual-share-note"
-  }, notice || `1080 × 1440 PNG · 第 ${page + 1} / 3 页`), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement("span", null, notice || `1080 × 1440 PNG · 第 ${page + 1} / 3 页`), /*#__PURE__*/React.createElement("button", {
+    className: "annual-export-link",
+    onClick: share,
+    disabled: !report || busy
+  }, busy ? '生成中…' : '保存本页 PNG')), /*#__PURE__*/React.createElement("div", {
     className: "annual-share-row"
   }, /*#__PURE__*/React.createElement("button", {
     onClick: () => goPage(page - 1),
@@ -416,9 +416,9 @@ function AnnualReportModal({
     "aria-label": "\u4E0A\u4E00\u9875"
   }, "\u2039"), /*#__PURE__*/React.createElement("button", {
     className: "annual-share-button",
-    onClick: share,
+    onClick: () => setPresentation(true),
     disabled: !report || busy
-  }, busy ? '生成中…' : '分享 / 保存本页'), /*#__PURE__*/React.createElement("button", {
+  }, "\u8FDB\u5165\u622A\u56FE\u5206\u4EAB\u6A21\u5F0F"), /*#__PURE__*/React.createElement("button", {
     onClick: () => goPage(page + 1),
     disabled: page === 2,
     "aria-label": "\u4E0B\u4E00\u9875"

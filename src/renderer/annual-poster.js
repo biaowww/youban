@@ -20,8 +20,8 @@
   const coverUrl = appId => /^\d+$/.test(String(appId)) ? `https://cdn.cloudflare.steamstatic.com/steam/apps/${appId}/header.jpg` : '';
   const metric = game => game.sharePercent != null ? `${Number(game.sharePercent).toFixed(2)}% 年度占比` : `${hours(game.minutes)} 小时`;
   const source = report => report.source === 'steam_replay'
-    ? `STEAM REPLAY · ${report.coverage?.from || '—'} — ${report.coverage?.to || '—'} (GMT)`
-    : `快照记录 · ${report.coverage?.from || '—'} — ${report.coverage?.to || '—'} · ${report.coverage?.snapshotCount || 0} 份`;
+    ? `STEAM REPLAY · ${report.year}`
+    : `游伴旅程记录 · ${report.year}`;
 
   function begin(report, p, page, dark = false) {
     return [
@@ -39,7 +39,6 @@
     const color = dark ? p.onDark : p.ink;
     parts.push(`<line x1="64" y1="1310" x2="1016" y2="1310" stroke="${color}" stroke-width="2"/>`);
     parts.push(text(64, 1332, source(report), 15, dark ? p.accent : p.muted, 500));
-    parts.push(text(64, 1357, report.source === 'steam_replay' ? '不含离线、私密游戏与非游戏软件 · 官方年度统计口径' : '年度时长取快照差值 · 未记录月份不填零', 14, dark ? p.accent : p.muted, 400));
     parts.push(text(64, 1394, '游伴 YouBan', 27, color, 800));
     parts.push(text(1016, 1394, `0${page + 1} · OFF-CIRCLE STUDIO`, 18, color, 700, 'text-anchor="end" letter-spacing="1"'));
     parts.push('</svg>');

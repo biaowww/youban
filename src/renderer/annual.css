@@ -109,3 +109,34 @@
 .annual-loading { padding: 80px 20px; color: var(--annual-muted); text-align: center; }
 @media (max-width:520px) { .annual-scrim { padding: 0; } .annual-shell { width: 100%; height: 100dvh; border-radius: 0; } }
 @media (max-width:360px) { .annual-year-row b { font-size: 68px; } .annual-year-row span { font-size: 15px; } .annual-hero-stats b { font-size: 27px; } .annual-highlight { padding: 14px; } }
+
+.annual-share-note { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.annual-export-link { padding: 0; border: 0; border-bottom: 1px solid var(--annual-accent); background: transparent; color: var(--annual-ink); font-size: 10px; cursor: pointer; }
+.annual-export-link:disabled { opacity: .35; }
+.annual-presentation { padding: 0; }
+.annual-presentation .annual-shell { width: min(100%,440px); height: 100dvh; border-radius: 0; }
+.annual-presentation-top { display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; min-height: 54px; padding: 7px 16px; border-bottom: 1px solid var(--annual-line); }
+.annual-presentation-top button { width: 34px; height: 34px; border: 0; background: transparent; color: var(--annual-ink); font-size: 27px; cursor: pointer; }
+.annual-presentation-top b { font-size: 14px; }
+.annual-presentation-top span { color: var(--annual-muted); font: 10px 'Space Mono',monospace; }
+.annual-presentation .annual-scroll { padding-bottom: 20px; }
+.annual-presentation .annual-hero { margin-top: 8px; }
+.annual-presentation .annual-page-heading { padding: 20px 20px 10px; }
+.annual-presentation .annual-page-heading::after { font-size: 130px; }
+.annual-presentation .annual-page-heading h2 { margin: 12px 0 8px; font-size: 32px; }
+.annual-presentation .annual-page-heading p { font-size: 12px; }
+.annual-presentation .annual-month-winner { padding: 14px 18px; }
+.annual-presentation .annual-month-winner b { font-size: 40px; }
+.annual-presentation .annual-month-winner > div:first-child b { font-size: 46px; }
+.annual-presentation .annual-monthly { margin: 14px 18px; padding: 14px 12px 10px; }
+.annual-presentation .annual-chart { height: 140px; margin-top: 10px; }
+.annual-presentation .annual-month-track { height: 94px; }
+.annual-presentation .annual-ranking { margin-top: 18px; }
+.annual-presentation .annual-rank-row { padding: 9px 0; }
+.annual-presentation .annual-tags { padding-top: 4px; padding-bottom: 10px; }
+.annual-presentation .annual-achievements { padding-top: 10px; }
+.annual-presentation .annual-achievements b { font-size: 78px; }
+.annual-presentation .annual-metric-grid { margin: 16px 20px; }
+.annual-presentation .annual-platforms { margin-top: 20px; }
+.annual-presentation .annual-platforms section { padding: 10px; }
+.annual-presentation .annual-community { margin: 18px 20px; }

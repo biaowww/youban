@@ -253,7 +253,13 @@ function SteamPlaytimeCard({
     className: "sp-eyebrow"
   }, "STEAM WEEKLY"), /*#__PURE__*/React.createElement("h3", null, "\u6E38\u620F\u65F6\u957F\u5468\u62A5")), /*#__PURE__*/React.createElement("div", {
     className: "sp-head-actions"
-  }, /*#__PURE__*/React.createElement("button", {
+  }, /*#__PURE__*/React.createElement("details", {
+    className: "sp-annual-info"
+  }, /*#__PURE__*/React.createElement("summary", {
+    "aria-label": "\u5E74\u5EA6\u6570\u636E\u8BF4\u660E"
+  }, "i"), /*#__PURE__*/React.createElement("div", {
+    className: "sp-annual-tooltip"
+  }, "Steam Replay \u5E74\u5EA6\u56DE\u987E\u8986\u76D6 1\u201412 \u6708\uFF1B2026 \u5E74\u7EDF\u8BA1\u622A\u81F3 12 \u6708 14 \u65E5\uFF08GMT\uFF09\uFF0C\u4E0D\u542B\u79BB\u7EBF\u3001\u79C1\u5BC6\u6E38\u620F\u548C\u975E\u6E38\u620F\u8F6F\u4EF6\u3002\u5206\u4EAB\u9875\u53EA\u5C55\u793A\u5E74\u5EA6\u5185\u5BB9\uFF0C\u7EDF\u8BA1\u8BF4\u660E\u96C6\u4E2D\u5728\u8FD9\u91CC\u3002")), /*#__PURE__*/React.createElement("button", {
     className: "sp-refresh",
     onClick: () => setAnnualOpen(true)
   }, "\u5E74\u5EA6\u65C5\u7A0B"), linked && /*#__PURE__*/React.createElement("button", {

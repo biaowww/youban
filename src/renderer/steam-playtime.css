@@ -4,7 +4,12 @@
 .sp-head h3 { margin: 4px 0 0; font-size: 16px; }
 .sp-refresh { min-width: 54px; padding: 7px 11px; border: 1px solid var(--hairline); border-radius: 9px; background: var(--chip); color: var(--txt); font: 600 12px var(--font-sans); cursor: pointer; }
 .sp-refresh:disabled { opacity: .5; }
-.sp-head-actions { display: flex; gap: 6px; }
+.sp-head-actions { display: flex; align-items: center; gap: 6px; }
+.sp-annual-info { position: relative; align-self: center; }
+.sp-annual-info summary { display: grid; place-items: center; width: 20px; height: 20px; border: 1px solid var(--hairline); border-radius: 50%; color: var(--txt-3); font: 700 12px var(--font-mono); cursor: pointer; list-style: none; }
+.sp-annual-info summary::-webkit-details-marker { display: none; }
+.sp-annual-tooltip { position: absolute; right: 0; bottom: calc(100% + 10px); z-index: 400; display: none; width: 260px; padding: 12px 14px; border: 1px solid var(--hairline); border-radius: 10px; background: var(--bg); box-shadow: 0 10px 30px rgba(0,0,0,.18); color: var(--txt-2); font-size: 11px; line-height: 1.8; }
+.sp-annual-info:hover .sp-annual-tooltip, .sp-annual-info[open] .sp-annual-tooltip { display: block; }
 .sp-summary { margin: 14px 0; color: var(--txt-2); font-size: 13px; line-height: 1.75; }
 .sp-main-btn { width: 100%; }
 .sp-linked { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; color: var(--txt-3); font: 11px var(--font-mono); }
