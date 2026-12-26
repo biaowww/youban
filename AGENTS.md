@@ -43,6 +43,8 @@ export RUSTUP_HOME=/Users/wvngbvao483/my_project/youban/.toolchain/rustup
 export CARGO_HOME=/Users/wvngbvao483/my_project/youban/.toolchain/cargo
 # 使用原生 ARM Homebrew 与工作区 XcodeGen，避免 Intel /usr/local 权限问题：
 export PATH="/opt/homebrew/bin:/Users/wvngbvao483/my_project/youban/.toolchain/xcodegen/xcodegen/bin:$CARGO_HOME/bin:$PATH"
+# Apple Silicon 使用上面的 ARM Node（可用 node -p 'process.arch' 复核）；
+# src/rust-toolchain.toml 供 npm 与 Xcode 子进程共同选择 Rust，不依赖 shell 的默认 toolchain。
 npm run tauri ios init   # 首次生成 Xcode 工程
 npm run tauri ios dev    # 模拟器 / 真机开发验收
 npm run tauri ios build  # iOS 发布构建
