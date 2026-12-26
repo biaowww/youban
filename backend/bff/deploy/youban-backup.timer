@@ -1,0 +1,9 @@
+[Unit]
+Description=游伴数据库每日备份（03:17）
+
+[Timer]
+OnCalendar=*-*-* 03:17:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,6 @@
+[Unit]
+Description=游伴 BFF 健康巡检
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/curl --fail --silent --show-error --max-time 10 http://127.0.0.1:8787/health

@@ -1,0 +1,7 @@
+[Unit]
+Description=游伴 Supabase PostgreSQL 每日备份
+
+[Service]
+Type=oneshot
+UMask=0077
+ExecStart=/opt/youban/companion/deploy/backup-supabase.sh

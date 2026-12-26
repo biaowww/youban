@@ -5,7 +5,7 @@
 
 ## 2026-12-26 安全更新（已执行）
 
-本次 Steam Replay 年度接口与 `0003_steam_playtime.sql` 已部署。候选服务验证通过后才切换；生产 `.env` 与 `data` 保留，未使用下方旧流程中的删除命令。数据库备份为 `/opt/youban/backups/pre-steam-20261226.sql`，代码备份为 `/opt/youban/backups/companion-20261226.tgz`。线上健康检查与年度接口鉴权均通过；`steam=false`，故采集 timer 尚未启用，待 Key 轮换后再开。
+本次 Steam Replay 年度接口与 `0003_steam_playtime.sql` 已部署。候选服务验证通过后才切换；生产 `.env` 与 `data` 保留，未使用下方旧流程中的删除命令。数据库备份为 `/opt/youban/backups/pre-steam-20261226.sql`，代码备份为 `/opt/youban/backups/companion-20261226.tgz`。线上健康检查与年度接口鉴权均通过；`steam=false`，故采集 timer 尚未启用，待 Key 轮换后再开。`youban-backup.timer` 每日 03:17 执行压缩备份，文件保存在 `/opt/youban/backups/daily/`，权限 600，保留 14 天；`youban-healthcheck.timer` 每分钟检查 `/health`，失败记录进 systemd journal。
 
 后续更新沿用此原则：先备份、候选验证、保留配置再切换，不直接删除生产目录或密钥文件。
 
