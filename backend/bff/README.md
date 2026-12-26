@@ -33,7 +33,7 @@ npm run dev                   # http://127.0.0.1:8787（--watch 热重启）
 | DELETE | `/api/me/steam` | 解绑并删除本人全部时长快照 |
 | POST | `/api/me/steam/refresh` | 立即采集一次公开游戏库与时长（默认 60 秒冷却） |
 | GET | `/api/me/steam/report?from=&to=` | 区间时长、分布、趋势、环比与 Markdown 周报；默认最近 7 天，单次最多 366 天 |
-| GET | `/api/me/steam/annual?year=` | 年度快照差值、项目排行、月度节奏与覆盖口径；跨月区间明确标记均摊估算 |
+| GET | `/api/me/steam/annual?year=` | 2023 起读取 Steam 官方 Replay 的年度总览、逐月秒数、游戏占比、偏好与成就；官方统计截至当年 12 月 14 日（GMT），不含离线、私密游戏与非游戏软件；更早年度才回退快照片段并明确标注 |
 | GET | `/api/me/progress` | 我的全部进度 |
 | PUT | `/api/me/progress/:gameId` | `{pct, source?}` 写进度（后写为准，同时追加历史） |
 | POST | `/api/me/claim-device` | 认领本设备游客期间写的攻略簿 |
@@ -65,6 +65,7 @@ lib/jwt.mjs           HS256 验签（零依赖）
 lib/progress.mjs      玩家进度存取（supabase | memory）
 lib/playtime.mjs      Steam 快照归一化、区间差值、环比、趋势与周报纯函数
 lib/steamApi.mjs      Steam Web API（Key 仅服务端、超时与错误映射）
+lib/steamReplay.mjs   Steam 官方年度 Replay 解析与统计（公开数据，不需要 API Key）
 lib/steamStore.mjs    Steam 绑定与每日快照（supabase | memory）
 collect-steam.mjs     全部绑定用户的每日采集命令
 lib/quota.mjs         每身份每日对话轮数上限
@@ -83,6 +84,8 @@ npm run collect:steam
 ```
 
 采集器逐个读取已绑定用户的公开游戏库，按 `STEAM_SNAPSHOT_TIMEZONE`（默认 `Asia/Shanghai`）每天 upsert 一份快照；单账号失败不阻断其它账号。生产用 `deploy/youban-steam-collector.timer` 每日运行一次，不要在客户端放 Key。首份快照只提供 Steam 官方近两周基线，第二份起才计算精确区间差值。OpenID state 在绑定成功后才消耗；临时回验网络失败时，有效期内可直接刷新同一回调重试。
+
+年度旅程另走 `lib/steamReplay.mjs`：只读取当前绑定账号的公开 Steam Replay，不需要也不回传 Web API Key。年度统计未生成或隐私未公开时如实报错，不把片段数据改名为年度报告。`STEAM_REPLAY_BASE` 只用于测试替身；`STEAM_DEV_LINK_FILE` 只供本机验收恢复既有测试绑定（JSON 含 `userId`、`steamId`），不得用于生产或替代用户的官方 OpenID 绑定。
 
 ## 上线（offcircle-cloud）
 

@@ -6,6 +6,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { jwtSign } from '../../backend/bff/lib/jwt.mjs';
 import { createSnapshot, shiftDate } from '../../backend/bff/lib/playtime.mjs';
+import { makeSteamReplayHtml, REPLAY_STEAM_ID } from './steam-replay-fixture.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SECRET = 'steam-e2e-secret-at-least-32-chars-000';
@@ -74,6 +75,10 @@ beforeAll(async () => {
       if (failOpenIdOnce) { failOpenIdOnce = false; return send(res, 500, { error: 'temporary upstream failure' }); }
       res.writeHead(200, { 'Content-Type': 'text/plain' });
       return res.end(body['openid.mode'] === 'check_authentication' ? 'is_valid:true\n' : 'is_valid:false\n');
+    }
+    if (url.pathname.startsWith('/replay/')) {
+      res.writeHead(200, { 'Content-Type': 'text/html' });
+      return res.end(makeSteamReplayHtml({ seconds: [12000, 24000] }));
     }
     if (url.pathname === '/IPlayerService/GetOwnedGames/v1/') {
       if (url.searchParams.get('key') !== 'steam-e2e-key') return send(res, 403, {});
@@ -149,7 +154,7 @@ beforeAll(async () => {
     cwd: path.join(ROOT, 'backend', 'bff'),
     env: { ...process.env, PORT: String(bffPort), PROVIDER: 'mock', COMPANION_STORE: 'supabase', SUPABASE_URL: `http://127.0.0.1:${fakePort}`,
       SERVICE_ROLE_KEY: 'service-e2e', ANON_KEY: 'anon-e2e', JWT_SECRET: SECRET, INVITE_CODES: 'YB-E2E', STEAM_API_KEY: 'steam-e2e-key',
-      STEAM_API_BASE: `http://127.0.0.1:${fakePort}`, STEAM_REFRESH_COOLDOWN_SECONDS: '0', PUBLIC_BASE_URL: base,
+      STEAM_API_BASE: `http://127.0.0.1:${fakePort}`, STEAM_REPLAY_BASE: `http://127.0.0.1:${fakePort}`, STEAM_REFRESH_COOLDOWN_SECONDS: '0', PUBLIC_BASE_URL: base,
       STEAM_OPENID_ENDPOINT: `http://127.0.0.1:${fakePort}/openid/login` },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -185,7 +190,7 @@ async function completeSteamBinding(token, retryAfterFailure = false) {
   callback.searchParams.set('openid.ns', 'http://specs.openid.net/auth/2.0');
   callback.searchParams.set('openid.mode', 'checkid_setup');
   callback.searchParams.set('openid.op_endpoint', `${login.origin}${login.pathname}`);
-  callback.searchParams.set('openid.claimed_id', 'https://steamcommunity.com/openid/id/76561190000000001');
+  callback.searchParams.set('openid.claimed_id', `https://steamcommunity.com/openid/id/${REPLAY_STEAM_ID}`);
   if (retryAfterFailure) {
     failOpenIdOnce = true;
     const failed = await fetch(callback);
@@ -208,7 +213,7 @@ describe('Steam 周报 · 真实 BFF 端到端', () => {
     const token = signup.body.accessToken;
     const userId = signup.body.user.id;
 
-    expect((await call('PUT', '/api/me/steam', { steamId: '76561190000000001' }, token)).status).toBe(404);
+    expect((await call('PUT', '/api/me/steam', { steamId: REPLAY_STEAM_ID }, token)).status).toBe(404);
     const { callback } = await completeSteamBinding(token, true);
     expect((await fetch(callback)).status).toBe(400);
     expect(links.get(userId).meta.source).toBe('openid');
@@ -233,8 +238,8 @@ describe('Steam 周报 · 真实 BFF 端到端', () => {
     expect(report.body.games.map(game => [game.name, game.minutes])).toEqual([['Game A', 300], ['Game B', 300]]);
     expect(report.body.markdown).toContain('Steam 游戏周报');
     const annual = await call('GET', `/api/me/steam/annual?year=${to.slice(0, 4)}`, undefined, token);
-    expect(annual).toMatchObject({ status: 200, body: { totalMinutes: 600, activeCount: 2, precision: 'estimated' } });
-    expect(annual.body.coverage.snapshotCount).toBe(2);
+    expect(annual).toMatchObject({ status: 200, body: { totalMinutes: 600, activeCount: 2, precision: 'official', source: 'steam_replay', achievements: 3 } });
+    expect(annual.body.coverage).toMatchObject({ from: '2026-01-01', to: '2026-12-14', scope: 'steam_replay_year' });
     expect((await call('GET', '/api/me/steam/annual?year=bad', undefined, token)).status).toBe(400);
     expect((await call('GET', `/api/me/steam/report?from=${to}&to=${from}`, undefined, token)).status).toBe(400);
     expect((await call('GET', `/api/me/steam/report?from=2020-01-01&to=${to}`, undefined, token)).status).toBe(400);

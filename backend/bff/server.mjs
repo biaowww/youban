@@ -22,6 +22,7 @@
      {"error":"…"}
    ============================================================ */
 import http from 'node:http';
+import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { config } from './config.mjs';
 import { createAuth, AuthError } from './lib/auth.mjs';
@@ -35,6 +36,7 @@ import { getProvider } from './lib/providers/index.mjs';
 import { getStore } from './lib/store/index.mjs';
 import { buildPlaytimeReport, createSnapshot, dateInZone, requireDate, shiftDate, daysBetween, SteamPlaytimeError } from './lib/playtime.mjs';
 import { buildAnnualReport } from './lib/annual.mjs';
+import { createSteamReplay } from './lib/steamReplay.mjs';
 import { buildSteamLoginUrl, createSteamApi, normalizeAppReturnUrl, parseSteamOpenId, verifySteamAssertion } from './lib/steamApi.mjs';
 import { createMemorySteamStore, createSupabaseSteamStore } from './lib/steamStore.mjs';
 
@@ -52,6 +54,13 @@ const steamStore = (config.store === 'supabase')
   ? createSupabaseSteamStore({ url: config.supabase.url, serviceKey: config.supabase.serviceKey })
   : createMemorySteamStore();
 const steamApi = createSteamApi({ apiKey: config.steam.apiKey, baseUrl: config.steam.baseUrl });
+const steamReplay = createSteamReplay({ baseUrl: config.steam.replayBaseUrl });
+if (config.steam.devLinkFile) {
+  const seed = JSON.parse(readFileSync(config.steam.devLinkFile, 'utf8'));
+  if (!seed.userId) throw new Error('STEAM_DEV_LINK_FILE 缺少 userId');
+  await steamStore.upsertLink(seed.userId, seed.steamId);
+  console.log('[bff] 本机 Steam 绑定已从开发快照恢复');
+}
 const steamRefreshes = new Map();
 /* 内容清单：每款游戏的内容哈希（客户端据此判断本地缓存是否过期） */
 const contentHash = new Map([...games].map(([id, g]) => [id, createHash('sha256').update(JSON.stringify(g)).digest('hex').slice(0, 16)]));
@@ -227,6 +236,10 @@ async function handle(req, res) {
       const rawYear = url.searchParams.get('year') || today.slice(0, 4);
       if (!/^20\d{2}$/.test(rawYear)) throw new SteamPlaytimeError('bad_year', '年度需为四位年份');
       const year = Number(rawYear);
+      if (year >= 2023) {
+        const report = await steamReplay.annual(link.steamId, year);
+        return json(res, 200, { steamId: link.steamId, ...report });
+      }
       const snapshots = await steamStore.listSnapshots(me.userId, { from: `${year}-01-01`, to: `${year}-12-31` });
       return json(res, 200, { steamId: link.steamId, ...buildAnnualReport(snapshots, { year, today }) });
     }

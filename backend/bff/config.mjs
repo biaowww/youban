@@ -54,6 +54,8 @@ export const config = {
   steam: {
     apiKey: env('STEAM_API_KEY', ''),
     baseUrl: env('STEAM_API_BASE', 'https://api.steampowered.com'),
+    replayBaseUrl: env('STEAM_REPLAY_BASE', 'https://store.steampowered.com'),
+    devLinkFile: env('STEAM_DEV_LINK_FILE', ''),
     openIdEndpoint: env('STEAM_OPENID_ENDPOINT', 'https://steamcommunity.com/openid/login'),
     openIdReturnTo: env('STEAM_OPENID_RETURN_TO', ''),
     timeZone: env('STEAM_SNAPSHOT_TIMEZONE', 'Asia/Shanghai'),
