@@ -8,7 +8,7 @@
 .sp-annual-info { align-self: center; }
 .sp-annual-info summary { display: grid; place-items: center; width: 20px; height: 20px; border: 1px solid var(--hairline); border-radius: 50%; color: var(--txt-3); font: 700 12px var(--font-mono); cursor: pointer; list-style: none; }
 .sp-annual-info summary::-webkit-details-marker { display: none; }
-.sp-annual-tooltip { position: absolute; right: 0; bottom: calc(100% + 10px); z-index: 400; display: none; width: 260px; padding: 12px 14px; border: 1px solid var(--hairline); border-radius: 10px; background: var(--bg); box-shadow: 0 10px 30px rgba(0,0,0,.18); color: var(--txt-2); font-size: 11px; line-height: 1.8; }
+.sp-annual-tooltip { position: absolute; right: 0; bottom: calc(100% + 10px); z-index: 300; display: none; width: 260px; padding: 12px 14px; border: 1px solid var(--hairline); border-radius: 10px; background: var(--bg); box-shadow: 0 10px 30px rgba(0,0,0,.18); color: var(--txt-2); font-size: 11px; line-height: 1.8; }
 .sp-annual-info:hover .sp-annual-tooltip, .sp-annual-info[open] .sp-annual-tooltip { display: block; }
 .sp-summary { margin: 14px 0; color: var(--txt-2); font-size: 13px; line-height: 1.75; }
 .sp-main-btn { width: 100%; }
