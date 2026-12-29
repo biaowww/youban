@@ -13,8 +13,8 @@ yarn-error.log*
 # 未使用的 Babel 运行时（已改为预编译，保留本地文件但不纳入版本库）
 src/renderer/vendor/babel.min.js
 
-# Rust / Tauri 构建产物
-src-tauri/target/
+# Rust / Tauri 构建产物（同时忽略目录与迁移后生成的 target 符号链接）
+/src/src-tauri/target
 
 # OS files
 .DS_Store
