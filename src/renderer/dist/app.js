@@ -343,6 +343,10 @@ function Root() {
   const [games, setGames] = useState(null);
   const [err, setErr] = useState(null);
   const [gi, setGi] = useState(0);
+  const giRef = useRef(gi);
+  useEffect(() => {
+    giRef.current = gi;
+  }, [gi]);
   const [view, setView] = useState('library');
   const [tab, setTab] = useState('progress');
   const [value, setValue] = useState(0);
@@ -354,26 +358,49 @@ function Root() {
   useEffect(() => A && A.onChange ? A.onChange(setUser) : undefined, []);
   const wide = useWideLayout();
   useEffect(() => {
+    let dead = false;
+    const present = (raws, previous) => {
+      const stored = loadProgress();
+      const oldPct = new Map((previous || []).map(g => [g.id, g.currentPct]));
+      return raws.map(adaptGame).map(g => ({
+        ...g,
+        currentPct: typeof stored[g.id] === 'number' ? stored[g.id] : oldPct.has(g.id) ? oldPct.get(g.id) : g.currentPct
+      }));
+    };
     (async () => {
       try {
         const raws = await loadRawGames();
         if (!raws || !raws.length) throw new Error('未发现任何游戏数据 (src/data/games/*.json)');
-        /* 存档进度覆盖 JSON 默认值（无存档的游戏保持数据里的 currentPct） */
-        const stored = loadProgress();
-        const adapted = raws.map(adaptGame).map(g => typeof stored[g.id] === 'number' ? Object.assign({}, g, {
-          currentPct: stored[g.id]
-        }) : g);
-        /* Steam Mock 客户端（离线演示）：由原始映射表构建 fixtures。
-           接真 BFF 时（code-youban-2026-07-10）把这里换成 HttpSteamClient 即可，契约同名。 */
+        const initial = window.YBContent ? window.YBContent.cached(raws) : raws;
+        const adapted = present(initial);
         if (window.YBSteamClient && window.YBSteamFixtures) {
-          window.__YB_STEAM_MOCK__ = new window.YBSteamClient.MockSteamClient(window.YBSteamFixtures.buildFixtures(raws));
+          window.__YB_STEAM_MOCK__ = new window.YBSteamClient.MockSteamClient(window.YBSteamFixtures.buildFixtures(initial));
         }
+        if (dead) return;
         setGames(adapted);
         setValue(adapted[0].currentPct);
+        if (window.YBContent) {
+          window.YBContent.refresh(raws).then(result => {
+            if (dead || !result.updated) return;
+            setGames(prev => {
+              const selected = prev[giRef.current] && prev[giRef.current].id;
+              const next = present(result.games, prev);
+              const index = next.findIndex(g => g.id === selected);
+              if (index < 0) {
+                setGi(0);
+                setValue(next[0].currentPct);
+              } else if (index !== giRef.current) setGi(index);
+              return next;
+            });
+          }).catch(() => {});
+        }
       } catch (e) {
-        setErr(e && e.message ? e.message : String(e));
+        if (!dead) setErr(e && e.message ? e.message : String(e));
       }
     })();
+    return () => {
+      dead = true;
+    };
   }, []);
 
   /* 进度落盘：停手 300ms 后写 localStorage 并同步回游戏对象。

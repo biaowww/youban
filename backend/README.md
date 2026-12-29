@@ -58,5 +58,5 @@ node /opt/youban/repo/backend/scripts/seed-games.mjs   # 哈希比对幂等，�
 - [ ] 截图提问（视觉模型 GLM-5V）——**推迟到未来版本**（2026-09-16 决定）
 - [ ] BFF 补 `/api/auth/wechat`、`/api/auth/steam/*`、`/api/steam/*`（复用 `src/services/steam/`）
 - [x] 服务器部署 companion（systemd + .env）+ 跑 `0002_companion.sql`；真实 GLM 已通过生产 SSE 与历史持久化验收（2026-12-30）
-- [ ] 客户端 `loadRawGames()` 加线上源（anon key + version 缓存 + 离线回落）
+- [x] 客户端 `content.js` 接 BFF 内容源（manifest 哈希 + 增量更新 + 缓存与离线回落，2026-12-30）
 - [ ] 备案下来后：nginx 挂 `api.<域名>` + certbot TLS，替换开发期隧道
