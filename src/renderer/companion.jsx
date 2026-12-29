@@ -104,6 +104,13 @@ async function* ybSse(res) {
 
 const CP_QUICK = ['我卡住了，下一步去哪？', '这个 Boss 怎么打？', '帮我回忆一下我到哪了', '记一下：'];
 
+function CPText({ text }) {
+  return String(text || '').split(/(\*\*[^*\n]+\*\*)/g).filter(Boolean).map((part, index) => {
+    const bold = part.length > 4 && part.startsWith('**') && part.endsWith('**');
+    return bold ? <strong key={index}>{part.slice(2, -2)}</strong> : part;
+  });
+}
+
 /* 状态卡 → 可读 chips */
 function CardChips({ card }) {
   if (!card) return null;
@@ -278,11 +285,11 @@ function CompanionPane({ game, value, guard }) {
           )}
           {messages.map((m, i) => (
             <div key={i} className={'cp-msg ' + m.role}>
-              <div className="cp-bubble">{m.content}</div>
+              <div className="cp-bubble"><CPText text={m.content} /></div>
               {m.role === 'user' && m.pct != null ? <span className="cp-pct mono">{m.pct}%</span> : null}
             </div>
           ))}
-          {draft ? <div className="cp-msg assistant streaming"><div className="cp-bubble">{draft}<i className="cp-cursor" /></div></div> : null}
+          {draft ? <div className="cp-msg assistant streaming"><div className="cp-bubble"><CPText text={draft} /><i className="cp-cursor" /></div></div> : null}
           {busy && !draft ? <div className="cp-msg assistant"><div className="cp-bubble cp-thinking">…</div></div> : null}
         </div>
         {err ? <div className="cp-err">{err}</div> : null}
@@ -302,4 +309,4 @@ function CompanionPane({ game, value, guard }) {
   );
 }
 
-Object.assign(window, { CompanionPane });
+Object.assign(window, { CompanionPane, CPText });

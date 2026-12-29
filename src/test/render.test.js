@@ -174,6 +174,14 @@ describe('界面冒烟渲染 · 每款游戏 × 每个界面', () => {
       expect(result.html).not.toContain('不含离线');
       win.history.replaceState({}, '', 'http://localhost/');
     });
+    it('CPText (AI回答加粗与快捷布局)', () => {
+      const result = renderComp('CPText', { text: '先 **备解毒药**，再出发。' });
+      expect(result.html).toContain('<strong>备解毒药</strong>');
+      expect(result.html).not.toContain('**');
+      const css = read('companion.css');
+      expect(css).toContain('flex-wrap: wrap');
+      expect(css).toContain('white-space: normal');
+    });
     it('PlaytimeReportView', () => {
       expectClean('PlaytimeReportView', { report: {
         status: 'ready', range: { from: '2026-12-09', to: '2026-12-15' }, coverage: { from: '2026-12-08', to: '2026-12-15', partial: false },

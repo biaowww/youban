@@ -115,6 +115,16 @@ async function* ybSse(res) {
   }
 }
 const CP_QUICK = ['我卡住了，下一步去哪？', '这个 Boss 怎么打？', '帮我回忆一下我到哪了', '记一下：'];
+function CPText({
+  text
+}) {
+  return String(text || '').split(/(\*\*[^*\n]+\*\*)/g).filter(Boolean).map((part, index) => {
+    const bold = part.length > 4 && part.startsWith('**') && part.endsWith('**');
+    return bold ? /*#__PURE__*/React.createElement("strong", {
+      key: index
+    }, part.slice(2, -2)) : part;
+  });
+}
 
 /* 状态卡 → 可读 chips */
 function CardChips({
@@ -384,13 +394,17 @@ function CompanionPane({
     className: 'cp-msg ' + m.role
   }, /*#__PURE__*/React.createElement("div", {
     className: "cp-bubble"
-  }, m.content), m.role === 'user' && m.pct != null ? /*#__PURE__*/React.createElement("span", {
+  }, /*#__PURE__*/React.createElement(CPText, {
+    text: m.content
+  })), m.role === 'user' && m.pct != null ? /*#__PURE__*/React.createElement("span", {
     className: "cp-pct mono"
   }, m.pct, "%") : null)), draft ? /*#__PURE__*/React.createElement("div", {
     className: "cp-msg assistant streaming"
   }, /*#__PURE__*/React.createElement("div", {
     className: "cp-bubble"
-  }, draft, /*#__PURE__*/React.createElement("i", {
+  }, /*#__PURE__*/React.createElement(CPText, {
+    text: draft
+  }), /*#__PURE__*/React.createElement("i", {
     className: "cp-cursor"
   }))) : null, busy && !draft ? /*#__PURE__*/React.createElement("div", {
     className: "cp-msg assistant"
@@ -421,5 +435,6 @@ function CompanionPane({
   }, "\u53D1\u9001"))));
 }
 Object.assign(window, {
-  CompanionPane
+  CompanionPane,
+  CPText
 });

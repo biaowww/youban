@@ -53,11 +53,10 @@
 .v10 .cp-err { font-size: 12px; color: #b8342a; padding: 6px 4px 0; }
 
 /* ── 快捷 + 输入 ── */
-.v10 .cp-quick { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0 6px; scrollbar-width: none; }
-.v10 .cp-quick::-webkit-scrollbar { display: none; }
+.v10 .cp-quick { display: flex; gap: 6px; flex-wrap: wrap; padding: 8px 0 6px; }
 .v10 .cp-chip {
   flex: 0 0 auto; border: 1px solid var(--line); background: var(--card); color: var(--ink);
-  border-radius: 999px; padding: 5px 11px; font-size: 12px; cursor: pointer; white-space: nowrap;
+  border-radius: 999px; padding: 5px 11px; font-size: 12px; cursor: pointer; white-space: normal; text-align: left;
 }
 .v10 .cp-chip:disabled { opacity: .5; cursor: default; }
 .v10 .cp-input { display: flex; gap: 8px; align-items: flex-end; }
