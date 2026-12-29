@@ -7,7 +7,8 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env server.mjs",
     "dev": "node --env-file-if-exists=.env --watch server.mjs",
-    "collect:steam": "node --env-file-if-exists=.env collect-steam.mjs"
+    "collect:steam": "node --env-file-if-exists=.env collect-steam.mjs",
+    "smoke:account": "node --env-file-if-exists=.env account-smoke.mjs"
   },
   "engines": { "node": ">=22.9" }
 }
