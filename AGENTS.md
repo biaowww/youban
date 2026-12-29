@@ -38,6 +38,8 @@ npm run build:ui         # 改了 renderer/*.jsx 后，重新预编译 dist/
 npm run tauri dev        # 需 Rust 工具链；等价 cargo tauri dev
 npm run tauri build      # 桌面打包；首次先 cargo tauri icon ../logo.png
 # iOS（须先安装并启动完整 Xcode，Command Line Tools 不够）：
+npm run dev:ios-sim # 免实体 iPhone：自动选择 ARM Node、工作区 Rust、iOS 模拟器和生产 BFF
+npm run dev:ios-sim -- --check # 只检查环境配置，不启动构建；YB_DEV_BFF / YB_IOS_SIMULATOR 可覆盖默认值
 # 本机 Rust 装在工作区、未改系统 PATH；新 shell 先设：
 export RUSTUP_HOME=/Volumes/macSSD/offcircle_dev(macSSD)/youban/.toolchain/rustup
 export CARGO_HOME=/Volumes/macSSD/offcircle_dev(macSSD)/youban/.toolchain/cargo
