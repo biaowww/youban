@@ -51,6 +51,7 @@ npm run tauri ios init   # 首次生成 Xcode 工程
 npm run tauri ios dev    # 模拟器 / 真机开发验收
 npm run tauri ios build  # iOS 发布构建
 npm run tauri ios build -- --no-sign --archive-only  # 仅验证 Release Archive，不能上传 TestFlight
+APPLE_DEVELOPMENT_TEAM=PQL262F734 npm run tauri ios build -- --export-method debugging  # 个人开发签名 IPA，非 TestFlight
 npm run tauri ios build -- --export-method release-testing  # 账号与签名就绪后生成 TestFlight 候选 IPA
 # 当前实体机推荐 USB 链路（本机 BFF 端口示例 19000）：
 # USB_IP=$(ipconfig getifaddr en12)
