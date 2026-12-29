@@ -75,6 +75,17 @@ lib/store/            file（本地 JSON）| supabase（service_role 经 REST）
 
 纯函数都有单测：`cd src && npx vitest run test/companion.test.js test/account.test.js`。
 
+## 账号上线验收
+
+```bash
+cd backend/bff
+npm run smoke:account
+```
+
+在待验收服务的同一台机器上执行，读取 `.env` 的 `INVITE_CODES`，不会输出邀请码、密码或 token。也可通过 `YB_BFF_URL` 指定服务地址、`YB_TEST_INVITE` 指定邀请码；非本机地址必须显式设置 `YB_SMOKE_CONFIRM=yes`。
+
+脚本只允许自动生成的 `smoke_` 隔离账号，依次验证注册、登录、进度读写、游客攻略簿认领、真实 AI SSE 与历史持久化、会话续期、密码复核和账号删除。结束后自动删除测试账号并确认旧密码无法登录；如中途失败也会尝试清理，不接触任何个人账号。真实 AI 验收会产生少量模型调用。
+
 ## Steam 时长每日采集
 
 先执行 `backend/supabase/migrations/0003_steam_playtime.sql` 并刷新 PostgREST schema。`.env` 配置 `STEAM_API_KEY` 后：
