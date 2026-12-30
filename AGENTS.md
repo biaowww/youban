@@ -65,6 +65,7 @@ npm run tauri ios build -- --export-method release-testing  # 账号与签名就
 - 当前个人 Apple Development 证书有效，Team ID 为 `PQL262F734`；设备为 iPhone 17 / iOS 27.3.1，开发者模式已开启，组织 TestFlight 仍等 D-U-N-S。
 - **个人签名 App 已安装到实体 iPhone，并已实际打开登录页**。此前 `CoreDevice 12040 / 12051`、`CryptexKitHost.TatsuError 4` 在双端代理 / VPN 全部关闭后解除；若复发先查代理，不要先重装 Xcode 或改 Steam Key。
 - Wi-Fi 地址 `192.168.1.183:1431` 无入站连接时，已验证 USB 链路 `169.254.44.177` 可用。健康检查、开发页面和真实登录页均已通过该链路验收，数据线需要保持连接。
+- **独立生产后端 IPA 已无线安装并启动**：不要设置 `YB_DEV_BFF`，使用 `APPLE_DEVELOPMENT_TEAM=PQL262F734 npm run tauri ios build -- --export-method debugging`，前端与内嵌内容在包内，只连生产 HTTPS BFF，不依赖 Mac 开发服务器。`xcrun devicectl device install app --device <设备UDID> <IPA路径>` 可无线安装；`xcrun devicectl device process launch --device <设备UDID> com.offcircle.youban` 可启动。实体机已实际打开游戏库并保留 61% 本机进度。当前描述文件到期日为 2027-01-02，过期需重新签名安装；它不是 TestFlight。
 - 系统代理可保持关闭；Steam Replay 的本机 BFF 通过 `127.0.0.1:7897` 独立通道访问，已验证年度接口 200。新 Key 只能存服务端或 macOS 钥匙串，不进仓库、文档或日志；不再要求注销或重申请。
 - 实体机年度旅程分享和后续 UI 修整仍待做，不能把启动成功写成全部产品验收完成。
 
