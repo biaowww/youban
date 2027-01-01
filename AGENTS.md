@@ -62,6 +62,13 @@ xcodebuild -exportArchive -archivePath src-tauri/gen/apple/build/youban_iOS.xcar
 # Wi-Fi 可用时也可用 en1 的 LAN_IP；仅联调时设置 YB_DEV_BFF，正常构建自动移除本地 HTTP 权限。
 ```
 
+## TestFlight 内测（2027-01-01）
+
+- 付费个人团队 `F668375R7W` 的 App Store Connect App 为「游伴 YouBan」（App ID `6855014291`），iOS Bundle ID 为 `com.offcircle.youban.beta`，与旧免费团队的开发包区分。
+- `0.2.0 (0.2.0)` 已通过官方 Transporter 上传，并完成出口合规申报、关联内部群组「游伴内测」。测试组不自动分发后续 Xcode 构建。
+- 发布包使用 Xcode 自动调用的 Cloud Managed Apple Distribution 证书；本机没有该证书私钥，不要改用手动签名重签。已验证的复用路径：`open -g -a Transporter 'src/src-tauri/gen/apple/build/testflight/游伴 YouBan.ipa'`，确认 App ID 后点 Deliver。无需创建或使用 App Store Connect API Key。
+- 实体机 TestFlight 安装、启动和账号回归仍以最终验收结果为准，不能把上传或分组当作安装完成。
+
 ## 真机开发状态（2026-12-27）
 
 - 功能基线为 electron `dee2d1d`、tauri `40c3f49`，467 项 Vitest 与 2 项 Rust 安全测试通过；年度三页分享和新图标已完成。
