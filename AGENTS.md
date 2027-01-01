@@ -52,7 +52,10 @@ npm run tauri ios dev    # 模拟器 / 真机开发验收
 npm run tauri ios build  # iOS 发布构建
 npm run tauri ios build -- --no-sign --archive-only  # 仅验证 Release Archive，不能上传 TestFlight
 APPLE_DEVELOPMENT_TEAM=PQL262F734 npm run tauri ios build -- --export-method debugging  # 个人开发签名 IPA，非 TestFlight
-npm run tauri ios build -- --export-method release-testing  # 账号与签名就绪后生成 TestFlight 候选 IPA
+# 付费个人团队 F668375R7W：iOS 专用配置 tauri.ios.conf.json 使用 com.offcircle.youban.beta，避免与旧免费团队冲突
+APPLE_DEVELOPMENT_TEAM=F668375R7W npm run tauri ios build -- --no-sign --archive-only
+xcodebuild -exportArchive -archivePath src-tauri/gen/apple/build/youban_iOS.xcarchive -exportPath src-tauri/gen/apple/build/testflight -exportOptionsPlist src-tauri/ExportOptions-TestFlight.plist -allowProvisioningUpdates
+# 导出的是 App Store 分发签名 IPA（beta-reports-active=true），无需登记开发设备，可继续上传 TestFlight
 # 当前实体机推荐 USB 链路（本机 BFF 端口示例 19000）：
 # USB_IP=$(ipconfig getifaddr en12)
 # APPLE_DEVELOPMENT_TEAM=PQL262F734 YB_DEV_BFF="http://$USB_IP:19000" npm run tauri ios dev -- --host "$USB_IP" '设备名'
